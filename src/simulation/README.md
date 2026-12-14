@@ -24,7 +24,7 @@ Eine Saat in der Adresse: `index.html?saat=11`
 2. „Neu starten“, dann „Eine Woche“ oder „Lauf“.
 3. Die Zeitachse unter den Diagrammen zeigt Tag und Woche. Du kannst in einem fertigen oder pausierten Lauf zurückblättern.
 4. F9 oder „Bericht (F9)“ lädt eine JSON-Datei für den einzelnen Lauf herunter.
-5. „Auto“ rechts neben dem Status startet einen Stapel: jeder Lauf bekommt eine neue Saat, und Keimgröße, Anteile, Gremium und die vier Währungszahlen hängen nur von dieser Saat ab. Der Knopf zeigt „Auto ■ (n Läufe)“. Ein zweiter Klick stoppt und speichert alle Läufe. Wenn der Browser es kann, erscheint ein Speicherdialog, sonst ein normaler Download.
+5. „Auto“ rechts neben dem Status startet einen Stapel im Hintergrund, auch wenn der Tab nicht vorn liegt. Stillstand, Scheitern und Erfolg werden aufgeschrieben, der nächste Lauf beginnt von allein. Ein zweiter Klick stoppt und öffnet den Speicherdialog. Bricht der ab oder fehlt er, startet ein normaler Download. Die Läufe bleiben im Speicher, bis eine Datei erzeugt wurde; „Auto speichern“ versucht es noch einmal. Die Modellversion steht im Kopf der Seite und in jedem Bericht.
 
 Die Oberfläche ist auf Deutsch, in der Du-Form.
 

@@ -55,6 +55,7 @@ function finger(sim) {
 }
 
 const fehler = LERN.pruefeDaten(daten);
+assert(LERN.MODELL === "2.0.0", "Modellversion ist nicht 2.0.0");
 assert(fehler.length === 0, fehler.join("; "));
 const welt = LERN.baueWelt(daten, LERN.normalisiere({}));
 const namen = welt.ortListe.map(function (ort) { return ort.id; });
@@ -214,6 +215,8 @@ saaten.forEach(function (saat) {
   assert(!/Zwangsarbeit|Hinrichtung|Erschieß|Hungerlager/.test(text), "Verbotene Sanktion");
   assert(/rückt nach/.test(text), "Protokoll ohne Nachrücken der Ersatzperson");
   const bericht = LERN.bericht(s);
+  assert(bericht.objekt.modell === "2.0.0", "Bericht ohne Modell 2.0.0");
+  assert(bericht.markdown.indexOf("Modell **2.0.0**") >= 0, "Markdown ohne Modell");
   assert(bericht.objekt.saat === saat, "Bericht ohne Saat");
   assert(bericht.objekt.parameter.saat === saat, "Parameter ohne Saat");
   assert(bericht.objekt.parameter.waehrungKuerzel === "E", "Währung fehlt");

@@ -258,6 +258,7 @@ globalThis.LERN = globalThis.LERN || {};
     return liste;
   }
 
+  LERN.MODELL = "2.0.0";
   LERN.STANDARD = STANDARD;
   LERN.TYP_NAMEN = TYP_NAMEN;
   LERN.normalisiere = normalisiere;

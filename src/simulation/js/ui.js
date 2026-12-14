@@ -24,10 +24,14 @@
   let folge = true;
   let filter = "alle";
   let autoAktiv = false;
-  let autoTimer = null;
   let autoLaeufe = [];
-  let autoIndex = 0;
-  let keimPaarSaat = null;
+  let autoGespeichert = true;
+  let autoSpeichert = false;
+  let autoWorker = null;
+  let autoEnde = null;
+  let autoEndeOffen = false;
+  let autoFortschritt = null;
+  let autoBlob = null;
 
   function fehler(text) {
     const box = $("fehler");
@@ -164,9 +168,42 @@
     log();
   }
 
+  function autoZaehlen() {
+    let erfolge = 0;
+    let ohne = 0;
+    autoLaeufe.forEach(function (lauf) {
+      if (lauf.abgebrochen) return;
+      if (lauf.ausgang && lauf.ausgang.ergebnis === "erfolg") erfolge += 1;
+      else ohne += 1;
+    });
+    return { erfolge: erfolge, ohne: ohne };
+  }
+
+  function autoStatusZeile() {
+    const el = $("autoStatus");
+    if (!el) return;
+    if (!autoAktiv && !autoLaeufe.length) {
+      el.textContent = "";
+      return;
+    }
+    const zahlen = autoZaehlen();
+    let text = autoLaeufe.length + " Läufe gesammelt, " + zahlen.erfolge + " Erfolge, " + zahlen.ohne + " ohne Erfolg.";
+    if (autoAktiv && autoFortschritt) {
+      text += " Gerade Saat " + autoFortschritt.saat + ", Woche " + autoFortschritt.woche + ".";
+    } else if (autoAktiv) {
+      text += " Der nächste Lauf startet.";
+    }
+    if (!autoAktiv && !autoGespeichert && autoLaeufe.length) {
+      text += " Noch nicht gespeichert. Nochmal Auto klicken versucht es erneut.";
+    }
+    el.textContent = text;
+  }
+
   function autoBeschriftung() {
     const knopf = $("auto");
-    knopf.textContent = autoAktiv ? "Auto ■ (" + autoLaeufe.length + " Läufe)" : "Auto";
+    if (autoAktiv) knopf.textContent = "Auto ■ (" + autoLaeufe.length + " Läufe)";
+    else if (!autoGespeichert && autoLaeufe.length) knopf.textContent = "Auto speichern";
+    else knopf.textContent = "Auto";
     knopf.classList.toggle("laeuft", autoAktiv);
   }
 
@@ -338,77 +375,170 @@
     setTimeout(function () { URL.revokeObjectURL(link.href); }, 1500);
   }
 
-  function neuerAutoLauf() {
-    if (!autoAktiv || !daten) return;
-    const slot = autoIndex % 6;
-    let saat = neueZufallsSaat();
-    if (slot === 2) keimPaarSaat = saat;
-    else if (slot > 2) saat = keimPaarSaat || saat;
-    const plan = LERN.planLauf(autoIndex, saat, liesFormular(), autoLaeufe);
-    autoIndex += 1;
-    sim = LERN.erstelleSimulation(daten, plan.parameter);
-    sim.plan = plan.plan;
-    sim._autoGesammelt = false;
-    folge = true;
-    fehler("");
-    zeichneAlles();
-    knoepfe();
-    autoSchritt();
+  function autoDateiname() {
+    return "lern-auto-" + autoLaeufe.length + ".lernsim";
   }
 
-  function autoSchritt() {
-    if (!autoAktiv || !sim) return;
-    const beginn = performance.now();
-    let schritte = 0;
-    while (!sim.fertig && autoAktiv && schritte < 2 && performance.now() - beginn < 32) {
-      sim.schritt();
-      schritte += 1;
+  function autoPicker() {
+    if (typeof window.showSaveFilePicker !== "function") return null;
+    try {
+      return window.showSaveFilePicker({
+        suggestedName: autoDateiname(),
+        types: [{
+          description: "LERN-Simulationspaket",
+          accept: { "application/gzip": [".lernsim"] }
+        }]
+      });
+    } catch (err) {
+      return null;
     }
-    folge = true;
-    zeichneAlles();
-    if (!autoAktiv) return;
-    if (sim.fertig) {
-      autoLaeufe.push(LERN.laufKompakt(sim));
-      sim._autoGesammelt = true;
-      autoBeschriftung();
-      autoTimer = setTimeout(neuerAutoLauf, 16);
-      return;
-    }
-    autoTimer = setTimeout(autoSchritt, 16);
   }
 
-  async function autoSpeichern() {
-    const name = "lern-auto-" + autoLaeufe.length + ".lernsim";
-    const objekt = LERN.paketObjekt(autoLaeufe);
+  function autoWorkerSicher() {
+    if (autoWorker) return autoWorker;
+    autoWorker = new Worker("js/auto-worker.js?v=2.0.0");
+    autoWorker.onmessage = function (event) {
+      const msg = event.data || {};
+      if (msg.art === "fortschritt") {
+        autoFortschritt = { saat: msg.saat, woche: msg.woche };
+        $("saatAnzeige").textContent = "Saat " + msg.saat;
+        $("zeitAnzeige").textContent = "Woche " + msg.woche;
+        autoStatusZeile();
+        return;
+      }
+      if (msg.art === "lauf" && msg.lauf) {
+        autoLaeufe.push(msg.lauf);
+        autoFortschritt = null;
+        autoBlob = null;
+        autoGespeichert = false;
+        autoBeschriftung();
+        autoStatusZeile();
+        return;
+      }
+      if (msg.art === "fehler") {
+        fehler(msg.text || "Auto ist abgebrochen. Gesammelte Läufe bleiben im Speicher.");
+      }
+      if (msg.art === "ende" || msg.art === "fehler") {
+        autoAktiv = false;
+        autoEndeOffen = false;
+        autoFortschritt = null;
+        if (autoEnde) {
+          const fertig = autoEnde;
+          autoEnde = null;
+          fertig();
+        }
+        knoepfe();
+        autoStatusZeile();
+      }
+    };
+    autoWorker.onerror = function () {
+      autoAktiv = false;
+      autoEndeOffen = false;
+      fehler("Der Auto-Lauf ist abgebrochen. Gesammelte Läufe bleiben im Speicher.");
+      if (autoEnde) {
+        const fertig = autoEnde;
+        autoEnde = null;
+        fertig();
+      }
+      knoepfe();
+      autoStatusZeile();
+    };
+    return autoWorker;
+  }
+
+  function warteAufAutoEnde() {
+    if (!autoEndeOffen) return Promise.resolve();
+    return new Promise(function (resolve) {
+      const timer = setTimeout(function () {
+        autoEndeOffen = false;
+        autoEnde = null;
+        resolve();
+      }, 8000);
+      autoEnde = function () {
+        clearTimeout(timer);
+        resolve();
+      };
+    });
+  }
+
+  async function autoBlobHolen() {
+    if (autoBlob) return autoBlob;
+    const objekt = LERN.paketObjekt(autoLaeufe.slice());
+    try {
+      autoBlob = await LERN.paketBlob(objekt);
+    } catch (err) {
+      autoBlob = new Blob([JSON.stringify(objekt)], { type: "application/json" });
+    }
+    return autoBlob;
+  }
+
+  async function autoSpeichern(picker, schonHeruntergeladen) {
+    if (autoSpeichert) return;
+    autoSpeichert = true;
+    const name = autoDateiname();
     let handle = null;
-    if (typeof window.showSaveFilePicker === "function") {
+    if (picker) {
       try {
-        handle = await window.showSaveFilePicker({
-          suggestedName: name,
-          types: [{
-            description: "LERN-Simulationspaket",
-            accept: { "application/gzip": [".lernsim"] }
-          }]
-        });
+        handle = await picker;
       } catch (err) {
-        if (err && err.name === "AbortError") {
-          fehler("Der Speicherdialog wurde abgebrochen. Die Datei wird stattdessen heruntergeladen.");
+        handle = null;
+        if (!schonHeruntergeladen) {
+          fehler("Der Speicherdialog ist nicht gelungen. Die Datei wird heruntergeladen. Die Läufe bleiben im Speicher.");
         }
       }
     }
-    let blob;
-    try {
-      blob = await LERN.paketBlob(objekt);
-    } catch (err) {
-      blob = new Blob([JSON.stringify(objekt)], { type: "application/json" });
-    }
-    if (handle) {
-      const schreiber = await handle.createWritable();
-      await schreiber.write(blob);
-      await schreiber.close();
+    await warteAufAutoEnde();
+    if (!autoLaeufe.length) {
+      autoSpeichert = false;
+      fehler("Noch kein Lauf zum Speichern.");
+      knoepfe();
+      autoStatusZeile();
       return;
     }
-    dateiLaden(blob, name);
+    let blob;
+    try {
+      blob = await autoBlobHolen();
+    } catch (err) {
+      autoGespeichert = false;
+      autoSpeichert = false;
+      fehler("Die Datei ließ sich nicht bauen. Die Läufe bleiben im Speicher. Klicke Auto noch einmal.");
+      knoepfe();
+      autoStatusZeile();
+      return;
+    }
+    if (handle) {
+      try {
+        const schreiber = await handle.createWritable();
+        await schreiber.write(blob);
+        await schreiber.close();
+        autoGespeichert = true;
+        fehler("");
+        autoStatusZeile();
+        knoepfe();
+        autoSpeichert = false;
+        return;
+      } catch (err) {
+        fehler("Schreiben in die gewählte Datei ist fehlgeschlagen. Es folgt ein normaler Download.");
+      }
+    }
+    if (schonHeruntergeladen) {
+      autoGespeichert = true;
+      autoSpeichert = false;
+      knoepfe();
+      autoStatusZeile();
+      return;
+    }
+    try {
+      dateiLaden(blob, name);
+      autoGespeichert = true;
+      fehler("");
+    } catch (err) {
+      autoGespeichert = false;
+      fehler("Der Download ist nicht gelungen. Die Läufe bleiben im Speicher. Klicke Auto noch einmal.");
+    }
+    autoSpeichert = false;
+    knoepfe();
+    autoStatusZeile();
   }
 
   function autoUmschalten() {
@@ -416,27 +546,41 @@
       fehler("Die Gebietsdaten sind noch nicht geladen.");
       return;
     }
+    if (autoSpeichert) return;
     if (autoAktiv) {
       autoAktiv = false;
-      if (autoTimer) {
-        clearTimeout(autoTimer);
-        autoTimer = null;
-      }
-      if (sim && !sim._autoGesammelt) {
-        autoLaeufe.push(LERN.laufKompakt(sim));
-        sim._autoGesammelt = true;
-      }
+      autoEndeOffen = true;
+      const picker = autoPicker();
+      autoWorkerSicher().postMessage({ art: "stopp" });
       knoepfe();
-      autoSpeichern();
+      autoStatusZeile();
+      void autoSpeichern(picker, false);
+      return;
+    }
+    if (autoLaeufe.length && !autoGespeichert) {
+      let schon = false;
+      if (autoBlob) {
+        try {
+          dateiLaden(autoBlob, autoDateiname());
+          schon = true;
+        } catch (err) {
+          schon = false;
+        }
+      }
+      const picker = autoPicker();
+      void autoSpeichern(picker, schon);
       return;
     }
     pause();
     autoAktiv = true;
     autoLaeufe = [];
-    autoIndex = 0;
+    autoBlob = null;
+    autoGespeichert = false;
+    autoFortschritt = null;
     fehler("");
+    autoWorkerSicher().postMessage({ art: "start", daten: daten, vorlage: liesFormular() });
     knoepfe();
-    neuerAutoLauf();
+    autoStatusZeile();
   }
 
   $("start").addEventListener("click", starte);
@@ -495,5 +639,6 @@
   schreibeFormular(LERN.normalisiere({ saat: Number($("saat").value) || LERN.STANDARD.saat }));
   kacheln(null);
   $("start").disabled = true;
+  if ($("modellAnzeige") && LERN.MODELL) $("modellAnzeige").textContent = "Modell " + LERN.MODELL;
   ladeStandard();
 })();

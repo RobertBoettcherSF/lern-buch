@@ -130,6 +130,8 @@ function meilenText(meilen, bis) {
     return [
       "# LERN-Simulationsbericht",
       "",
+      "Modell **" + (LERN.MODELL || "2.0.0") + "**.",
+      "",
       "Saat **" + sim.saat + "**. Daten: " + sim.weltTitel + " (`" + sim.weltId + "`).",
       "Start: " + sim.startOrt + ", " + sim.startStrasse + ". Zielebene: L" + (p.zielEbene || 4) +
         ". Witterung aus der Saat: " + (sim.witterung != null ? sim.witterung : "—") + " (skaliert Einladungen und neue Keime über den ganzen Lauf).",
@@ -218,7 +220,7 @@ function meilenText(meilen, bis) {
     const text = markdown(sim, profil);
     const objekt = {
       titel: "LERN-Simulationsbericht",
-      modell: "1.0.0",
+      modell: LERN.MODELL || "2.0.0",
       saat: sim.saat,
       erzeugtAm: new Date().toISOString(),
       ausgang: sim.ausgang,
