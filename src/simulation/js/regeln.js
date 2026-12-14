@@ -21,7 +21,7 @@ globalThis.LERN = globalThis.LERN || {};
     /* Lauf */
     saat: 20261214,
     schrittTage: 7,
-    horizontWochen: 170,
+    horizontWochen: 300,
     /* Erfolg und Ende des Laufs. L5/L6 nur, wenn das Gebiet genug Menschen hat. */
     zielEbene: 4,
     wochenProAmtsjahr: 52,
@@ -153,7 +153,7 @@ globalThis.LERN = globalThis.LERN || {};
 
     p.saat = Math.max(1, Math.floor(Number(p.saat) || STANDARD.saat));
     p.schrittTage = Math.round(begrenz(p.schrittTage, 1, 28, 7));
-    p.horizontWochen = Math.round(begrenz(p.horizontWochen, 20, 400, 170));
+    p.horizontWochen = Math.round(begrenz(p.horizontWochen, 20, 600, 300));
     p.zielEbene = Math.round(begrenz(p.zielEbene, 1, 8, 4));
     p.wochenProAmtsjahr = Math.round(begrenz(p.wochenProAmtsjahr, 12, 52, 52));
     p.keimGroesse = Math.round(begrenz(p.keimGroesse, 2, 5, 2));
@@ -258,7 +258,7 @@ globalThis.LERN = globalThis.LERN || {};
     return liste;
   }
 
-  LERN.MODELL = "2.0.0";
+  LERN.MODELL = "2.1.0";
   LERN.STANDARD = STANDARD;
   LERN.TYP_NAMEN = TYP_NAMEN;
   LERN.normalisiere = normalisiere;

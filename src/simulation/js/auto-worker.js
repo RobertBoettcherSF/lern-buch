@@ -5,7 +5,7 @@
  */
 "use strict";
 
-var VERSION = "2.0.0";
+var VERSION = "2.1.0";
 importScripts(
   "zufall.js?v=" + VERSION,
   "regeln.js?v=" + VERSION,
@@ -41,16 +41,16 @@ self.onmessage = function (event) {
   stopp = false;
   var daten = msg.daten;
   var vorlage = msg.vorlage;
-  var index = 0;
-  var keimPaarSaat = 0;
-  var historie = [];
-  try {
-    while (!stopp) {
-      var slot = index % 6;
-      var saat = saatNeu();
-      if (slot === 2) keimPaarSaat = saat;
-      else if (slot > 2) saat = keimPaarSaat || saat;
-      var plan = LERN.planLauf(index, saat, vorlage, historie);
+var index = 0;
+      var keimPaarSaat = 0;
+      var historie = [];
+      try {
+        while (!stopp) {
+          var info = LERN.planArt(index);
+          var saat = saatNeu();
+          if (info.art === "keim" && info.paarStart) keimPaarSaat = saat;
+          else if (info.art === "keim") saat = keimPaarSaat || saat;
+          var plan = LERN.planLauf(index, saat, vorlage, historie);
       index += 1;
       var sim = LERN.erstelleSimulation(daten, plan.parameter);
       sim.plan = plan.plan;

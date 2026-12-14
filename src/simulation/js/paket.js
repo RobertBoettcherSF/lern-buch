@@ -45,7 +45,16 @@ globalThis.LERN = globalThis.LERN || {};
   ];
 
   var KEIM_VERGLEICH = [2, 3, 4, 5];
-  var TAKT = 2 + KEIM_VERGLEICH.length;
+  /* Drei Slots: Sweep oder Latin Hypercube, dann Keim 2 und 3 (jeder vierte Block 4 und 5). */
+  var TAKT = 3;
+
+  /* Übergänge aus 113 Läufen von Modell 2.0.0. Die Grenzprobe sucht hier dichter. */
+  var FOKUS = {
+    anfangsvorratTage: [10, 14, 18, 22, 26, 30, 34],
+    anteilLesekundig: [0.7, 0.75, 0.8, 0.85, 0.88, 0.92],
+    mitmachAnteil: [0.4, 0.46, 0.52, 0.58, 0.64],
+    anteilWerber: [0.06, 0.08, 0.1, 0.12, 0.14]
+  };
 
   /*
    * Widrigkeiten: hart "niedrig" heißt, kleine Werte sind die Belastungsprobe.
@@ -60,15 +69,42 @@ globalThis.LERN = globalThis.LERN || {};
     { feld: "krankheitsRate", hart: "hoch", name: "Krankheit" },
     { feld: "anteilEmpfaenglich", hart: "niedrig", name: "Empfängliche" },
     { feld: "starrheitMitte", hart: "hoch", name: "Starrheit" },
+    { feld: "mitmachAnteil", hart: "niedrig", name: "Mitmach-Anteil" },
+    { feld: "anteilWerber", hart: "niedrig", name: "Werber-Anteil" },
     { feld: "keimGroesse", hart: "niedrig", name: "Keimgröße" }
   ];
 
-  function gitterFuer(feld) {
+  function istVorgabe(feld, wert) {
+    var soll = LERN.STANDARD[feld];
+    if (typeof soll === "number" && typeof wert === "number") return Math.abs(soll - wert) < 1e-9;
+    return soll === wert;
+  }
+
+  function sweepWerte(spec) {
+    var werte = spec.werte.filter(function (wert) { return !istVorgabe(spec.feld, wert); });
+    return werte.length ? werte : spec.werte.slice();
+  }
+
+  function gitterFuer(feld, fokus) {
+    if (fokus && FOKUS[feld]) return FOKUS[feld].slice();
     if (feld === "keimGroesse") return KEIM_VERGLEICH.slice();
     for (var i = 0; i < SWEEP.length; i++) {
-      if (SWEEP[i].feld === feld) return SWEEP[i].werte.slice();
+      if (SWEEP[i].feld === feld) return (fokus ? sweepWerte(SWEEP[i]) : SWEEP[i].werte.slice());
     }
     return [];
+  }
+
+  function planArt(index) {
+    var slot = index % TAKT;
+    var block = Math.floor(index / TAKT);
+    if (slot === 0) return { art: block % 2 === 0 ? "sweep" : "lhs", paarStart: false, block: block };
+    var vierFuenf = block % 4 === 3;
+    return {
+      art: "keim",
+      groesse: vierFuenf ? (slot === 1 ? 4 : 5) : (slot === 1 ? 2 : 3),
+      paarStart: slot === 1,
+      block: block
+    };
   }
 
   function l4Erreicht(lauf) {
@@ -138,13 +174,14 @@ globalThis.LERN = globalThis.LERN || {};
 
   function grenzPlan(historie, saat, index) {
     var kandidaten = BELASTUNG.map(function (spec, i) {
-      var gitter = gitterFuer(spec.feld);
+      var gitter = gitterFuer(spec.feld, true);
       var bins = binsBelastung(historie, spec.feld);
       var unsicher = bins.filter(function (b) { return b.quote > 0.1 && b.quote < 0.9; }).length;
       var offen = gitter.filter(function (v) {
         return !bins.some(function (b) { return String(b.x) === String(v); });
       }).length;
-      return { spec: spec, i: i, score: unsicher * 10 + offen, bins: bins, gitter: gitter };
+      var fokusBonus = FOKUS[spec.feld] ? 8 : 0;
+      return { spec: spec, i: i, score: unsicher * 10 + offen + fokusBonus, bins: bins, gitter: gitter };
     }).filter(function (eintrag) { return eintrag.gitter.length; });
     if (!kandidaten.length) return null;
     kandidaten.sort(function (a, b) {
@@ -170,28 +207,46 @@ globalThis.LERN = globalThis.LERN || {};
     };
   }
 
+  function genugSweeps(historie) {
+    var n = 0;
+    (historie || []).forEach(function (lauf) {
+      if (lauf.plan && lauf.plan.art === "sweep" && !lauf.abgebrochen) n += 1;
+    });
+    return n >= SWEEP.length;
+  }
+
+  function parameterDavor(historie) {
+    if (!historie || !historie.length) return null;
+    for (var i = historie.length - 1; i >= 0; i--) {
+      if (historie[i] && historie[i].parameter) return historie[i].parameter;
+    }
+    return null;
+  }
+
   /*
-   * Takt: Sweep, Latin Hypercube, dann vier Läufe mit derselben Saat und denselben
-   * Parametern, nur die Keimgröße wechselt (2, 3, 4, 5).
+   * Takt 3: Sweep oder Latin Hypercube, dann Keim 2 und 3 mit genau denselben
+   * Parametern wie der Lauf davor (jeder vierte Block stattdessen 4 und 5).
+   * Die Grenzprobe ersetzt erst einen Sweep, wenn jedes Feld schon einmal lief.
    */
   function planLauf(index, saat, vorlage, historie) {
-    var slot = index % TAKT;
+    var info = planArt(index);
     var basis;
     var plan;
-    var schrittGrenze = Math.floor(index / TAKT);
-    if (slot === 0 && historie && historie.length && schrittGrenze % 2 === 1) {
+    if (info.art === "sweep" && historie && genugSweeps(historie) && info.block % 4 === 2) {
       var adaptiv = grenzPlan(historie, saat, index);
       if (adaptiv) return adaptiv;
     }
-    if (slot === 0) {
+    if (info.art === "sweep") {
       basis = LERN.klone(LERN.STANDARD);
       basis.saat = saat;
-      var schritt = Math.floor(index / TAKT);
-      var spec = SWEEP[schritt % SWEEP.length];
-      var stufe = Math.floor(schritt / SWEEP.length) % spec.werte.length;
-      basis[spec.feld] = spec.werte[stufe];
-      plan = { art: "sweep", feld: spec.feld, wert: spec.werte[stufe], stufe: stufe, index: index };
-    } else if (slot === 1) {
+      var schritt = Math.floor(info.block / 2);
+      var feldIndex = schritt % SWEEP.length;
+      var spec = SWEEP[feldIndex];
+      var werte = sweepWerte(spec);
+      var stufe = (feldIndex + Math.floor(schritt / SWEEP.length)) % werte.length;
+      basis[spec.feld] = werte[stufe];
+      plan = { art: "sweep", feld: spec.feld, wert: werte[stufe], stufe: stufe, index: index };
+    } else if (info.art === "lhs") {
       basis = LERN.klone(LERN.STANDARD);
       basis.saat = saat;
       var achsen = {};
@@ -202,15 +257,16 @@ globalThis.LERN = globalThis.LERN || {};
       });
       plan = { art: "lhs", feld: null, wert: null, achsen: achsen, index: index };
     } else {
-      basis = LERN.klone(vorlage || LERN.STANDARD);
+      var vor = parameterDavor(historie);
+      basis = LERN.klone(vor || vorlage || LERN.STANDARD);
+      delete basis.anpassungen;
       basis.saat = saat;
-      var groesse = KEIM_VERGLEICH[slot - 2];
-      basis.keimGroesse = groesse;
+      basis.keimGroesse = info.groesse;
       plan = {
         art: "keim-paar",
         feld: "keimGroesse",
-        wert: groesse,
-        paar: Math.floor(index / TAKT),
+        wert: info.groesse,
+        paar: info.block,
         index: index
       };
     }
@@ -218,7 +274,8 @@ globalThis.LERN = globalThis.LERN || {};
   }
 
   function parameterAusSaat(saat, vorlage) {
-    return planLauf(saat, saat).parameter;
+    var index = Math.abs(Math.floor(Number(saat)) || 0);
+    return planLauf(index, saat, vorlage).parameter;
   }
 
   function punktKurz(punkt) {
@@ -377,6 +434,7 @@ globalThis.LERN = globalThis.LERN || {};
 
   LERN.SWEEP = SWEEP;
   LERN.BELASTUNG = BELASTUNG;
+  LERN.planArt = planArt;
   LERN.planLauf = planLauf;
   LERN.parameterAusSaat = parameterAusSaat;
   LERN.laufKompakt = laufKompakt;

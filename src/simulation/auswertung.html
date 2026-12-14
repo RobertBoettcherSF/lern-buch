@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>LERN-Auswertung</title>
-  <link rel="stylesheet" href="styles.css?v=2.0.0">
+  <link rel="stylesheet" href="styles.css?v=2.1.0">
 </head>
 <body>
   <header>
@@ -346,8 +346,17 @@
       var fertig = alle.filter(function (lauf) { return !lauf.abgebrochen; });
       var passend = fertig.filter(function (lauf) { return laufZiel(lauf) === ziel; });
       var ueberDeckel = passend.filter(function (lauf) { return lauf.deckel && lauf.deckel.reicht === false; }).length;
+      function anzahl(name) {
+        return passend.filter(function (lauf) {
+          return lauf.ausgang && lauf.ausgang.ergebnis === name;
+        }).length;
+      }
       var kopf = passend.length + " Läufe mit Zielebene L" + ziel + " von " + alle.length +
-        " (Format " + paketCache.version + "). Abgebrochene Läufe und andere Zielebenen zählen nicht in die Schwellen. Erfolg heißt: L" + ziel + " ist erreicht.";
+        " (Format " + paketCache.version + "). " +
+        anzahl("erfolg") + " Erfolg, " + anzahl("langsam") + " langsam, " +
+        anzahl("stillstand") + " Stillstand, " + anzahl("gescheitert") + " gescheitert. " +
+        "Langsam heißt: der Horizont ist um, das Netz wächst noch. Stillstand heißt: das Wachstum stand. " +
+        "Abgebrochene Läufe und andere Zielebenen zählen nicht in die Schwellen. Erfolg heißt: L" + ziel + " ist erreicht.";
       if (ueberDeckel) {
         kopf += " " + ueberDeckel + " dieser Läufe liegen über dem Bevölkerungsdeckel und können L" + ziel + " nicht erreichen.";
       }

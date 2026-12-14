@@ -55,7 +55,8 @@ function finger(sim) {
 }
 
 const fehler = LERN.pruefeDaten(daten);
-assert(LERN.MODELL === "2.0.0", "Modellversion ist nicht 2.0.0");
+assert(LERN.MODELL === "2.1.0", "Modellversion ist nicht 2.1.0");
+assert(LERN.normalisiere({}).horizontWochen === 300, "Horizont ist nicht 300");
 assert(fehler.length === 0, fehler.join("; "));
 const welt = LERN.baueWelt(daten, LERN.normalisiere({}));
 const namen = welt.ortListe.map(function (ort) { return ort.id; });
@@ -75,13 +76,18 @@ assert(JSON.stringify(probeA) === JSON.stringify(probeB), "Parameter aus der Saa
 assert(JSON.stringify(probeA) !== JSON.stringify(probeC), "Zwei Saaten liefern dieselben Parameter");
 assert([5, 7, 9, 11].indexOf(probeA.gremium) >= 0, "Gremium außerhalb 5/7/9/11");
 assert(probeA.keimGroesse >= 2 && probeA.keimGroesse <= 5, "Keimgröße");
-const paar2 = LERN.planLauf(2, 4242, LERN.normalisiere({ horizontWochen: 80 }));
-const paar3 = LERN.planLauf(3, 4242, LERN.normalisiere({ horizontWochen: 80 }));
+const stress = LERN.normalisiere({ saat: 4242, horizontWochen: 80, anfangsvorratTage: 3, anteilWidersacher: 0.25 });
+const h1 = [{ parameter: stress, plan: { art: "sweep" }, abgebrochen: false, meilen: {}, kennzahlen: {} }];
+const paar2 = LERN.planLauf(1, 4242, null, h1);
+const h2 = h1.concat([{ parameter: paar2.parameter, plan: paar2.plan, abgebrochen: false, meilen: {}, kennzahlen: {} }]);
+const paar3 = LERN.planLauf(2, 4242, null, h2);
 assert(paar2.plan.art === "keim-paar" && paar2.parameter.keimGroesse === 2, "Paar 2");
 assert(paar3.plan.art === "keim-paar" && paar3.parameter.keimGroesse === 3, "Paar 3");
 assert(paar2.plan.paar === paar3.plan.paar && paar2.parameter.saat === paar3.parameter.saat, "Paar teilt die Saat nicht");
 assert(paar2.parameter.horizontWochen === 80 && paar3.parameter.horizontWochen === 80, "Paar-Parameter driften");
-assert(paar2.parameter.anfangsvorratTage === paar3.parameter.anfangsvorratTage, "Paar unterscheidet mehr als die Keimgröße");
+assert(paar2.parameter.anfangsvorratTage === 3 && paar3.parameter.anfangsvorratTage === 3, "Paar übernimmt den Vorrat nicht");
+assert(paar2.parameter.anteilWidersacher === 0.25 && paar3.parameter.anteilWidersacher === 0.25, "Paar übernimmt die Widersacher nicht");
+assert(LERN.planArt(1).groesse === 2 && LERN.planArt(2).groesse === 3, "Jeder dritte Slot ist kein Keim 2 gegen 3");
 const kompakt = LERN.laufKompakt(a.sim);
 assert(kompakt.saat === 7 && kompakt.reihe.length >= 5 && kompakt.reihe.length <= 48, "Kompakte Reihe");
 assert(kompakt.meilen && "L4" in kompakt.meilen && kompakt.konflikt.typen.length === 8, "Meilen oder Typen fehlen");
@@ -109,8 +115,8 @@ const laufL1 = lauf(7, { zielEbene: 1 }, 60);
 assert(laufL1.sim.ausgang.ergebnis === "erfolg" && laufL1.sim.meilen.L1, "Zielebene L1 endet nicht bei L1: " + laufL1.sim.ausgang.grund);
 assert(!laufL1.sim.meilen.L4, "Zielebene L1 läuft bis L4 weiter");
 let hatZiel = false;
-for (let schrittZiel = 0; schrittZiel < LERN.SWEEP.length * 8; schrittZiel++) {
-  const planZiel = LERN.planLauf(schrittZiel * 6, 3);
+for (let schrittZiel = 0; schrittZiel < LERN.SWEEP.length * 24; schrittZiel++) {
+  const planZiel = LERN.planLauf(schrittZiel, 3);
   if (planZiel.plan.feld === "zielEbene" && planZiel.parameter.zielEbene === 6) hatZiel = true;
 }
 assert(hatZiel, "Sweep variiert die Zielebene nicht");
@@ -159,18 +165,29 @@ assert(nullVorrat.anteilSelbstlos === 0, "Selbstlose 0 wurden begrenzt");
 assert(!nullVorrat.anpassungen.length, "0 wurde als Anpassung gemeldet");
 const sweep0 = LERN.planLauf(0, 99);
 assert(sweep0.plan.art === "sweep" && sweep0.parameter.anfangsvorratTage === 0, "Erster Sweep ist nicht 0 Vorratstage");
-const lhs1 = LERN.planLauf(1, 100);
-assert(lhs1.plan.art === "lhs" && lhs1.plan.achsen, "Zweiter Lauf ist kein Latin Hypercube");
+const lhs1 = LERN.planLauf(3, 100);
+assert(lhs1.plan.art === "lhs" && lhs1.plan.achsen, "Lauf 3 ist kein Latin Hypercube");
 let hatNull = false;
 let hatHart = false;
 let hatWenigLesen = false;
-for (let schritt = 0; schritt < LERN.SWEEP.length * 9; schritt++) {
-  const plan = LERN.planLauf(schritt * 6, 50);
+for (let schritt = 0; schritt < LERN.SWEEP.length * 40; schritt++) {
+  const plan = LERN.planLauf(schritt, 50);
   if (plan.plan.feld === "anfangsvorratTage" && plan.parameter.anfangsvorratTage === 0) hatNull = true;
   if (plan.plan.feld === "anteilWidersacher" && plan.parameter.anteilWidersacher >= 0.3) hatHart = true;
   if (plan.plan.feld === "anteilLesekundig" && plan.parameter.anteilLesekundig <= 0.35) hatWenigLesen = true;
 }
 assert(hatNull && hatHart && hatWenigLesen, "Sweep deckt die harten Ränder nicht ab");
+const erster = LERN.planLauf(0, 7);
+const zweiterSweep = LERN.planLauf(6, 7);
+assert(erster.plan.art === "sweep" && zweiterSweep.plan.art === "sweep", "Die ersten Sweeps fehlen");
+assert(erster.plan.feld !== zweiterSweep.plan.feld || erster.plan.stufe !== zweiterSweep.plan.stufe, "Sweeps bleiben auf der ersten Stufe");
+assert(erster.parameter.anfangsvorratTage !== LERN.STANDARD.anfangsvorratTage, "Sweep wiederholt die Voreinstellung");
+function krankLauf(rate) {
+  const sim = LERN.erstelleSimulation(daten, { saat: 3003, krankheitsRate: rate, horizontWochen: 24 });
+  while (!sim.fertig && sim.woche < 16) sim.schritt();
+  return sim.zaehler.kranke + ":" + sim.reihe[sim.reihe.length - 1].mitglieder;
+}
+assert(krankLauf(2) !== krankLauf(4), "krankheitsRate 2 und 4 laufen gleich");
 console.log("Saatgleichheit ok", finger(a.sim), a.ms + " ms");
 
 const profil = a.sim.profil();
@@ -215,8 +232,8 @@ saaten.forEach(function (saat) {
   assert(!/Zwangsarbeit|Hinrichtung|Erschieß|Hungerlager/.test(text), "Verbotene Sanktion");
   assert(/rückt nach/.test(text), "Protokoll ohne Nachrücken der Ersatzperson");
   const bericht = LERN.bericht(s);
-  assert(bericht.objekt.modell === "2.0.0", "Bericht ohne Modell 2.0.0");
-  assert(bericht.markdown.indexOf("Modell **2.0.0**") >= 0, "Markdown ohne Modell");
+  assert(bericht.objekt.modell === "2.1.0", "Bericht ohne Modell 2.1.0");
+  assert(bericht.markdown.indexOf("Modell **2.1.0**") >= 0, "Markdown ohne Modell");
   assert(bericht.objekt.saat === saat, "Bericht ohne Saat");
   assert(bericht.objekt.parameter.saat === saat, "Parameter ohne Saat");
   assert(bericht.objekt.parameter.waehrungKuerzel === "E", "Währung fehlt");

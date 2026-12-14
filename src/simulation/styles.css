@@ -76,6 +76,7 @@ h1 {
 
 .ausgang.erfolg { border-color: var(--feld); color: var(--feld); }
 .ausgang.gescheitert, .ausgang.stillstand { border-color: var(--siegel); color: var(--siegel); }
+.ausgang.langsam { border-color: #8a6a2f; color: #8a6a2f; }
 
 #auto {
   background: var(--karte);

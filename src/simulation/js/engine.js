@@ -96,6 +96,7 @@ globalThis.LERN = globalThis.LERN || {};
         hungerAbgaenge: 0,
         besuche: 0,
         absagen: 0,
+        kranke: 0,
       },
     };
 
@@ -1453,20 +1454,31 @@ globalThis.LERN = globalThis.LERN || {};
       if (!ziele.length) return;
       const lern = ziele[rng.int(0, ziele.length - 1)];
       const los = rng.next();
-      /* Bei Rate 1 bleiben die Schwellen die alten Literale, damit dieselbe Saat denselben Zweig nimmt. */
+      /* Bei Rate 1 bleiben die Schwellen die alten Literale, damit dieselbe Saat denselben Zweig nimmt.
+         Höhere Krankheitsraten werden auf 1 normiert, sonst liegen 2 und 4 beide über der Restwahrscheinlichkeit und sind gleich. */
       let failBis = 0.18;
       let gutBis = 0.34;
       let neuBis = 0.5;
       let streitBis = 0.66;
       let plunderBis = 0.8;
       let krankBis = 0.9;
+      let schwere = 1;
       if (ausfall !== 1 || krank !== 1) {
-        failBis = 0.18 * ausfall;
-        gutBis = failBis + 0.16;
-        neuBis = gutBis + 0.16;
-        streitBis = neuBis + 0.16;
-        plunderBis = streitBis + 0.14 * ausfall;
-        krankBis = plunderBis + 0.1 * krank;
+        const teile = [0.18 * ausfall, 0.16, 0.16, 0.16, 0.14 * ausfall, 0.1 * krank, 0.1];
+        let summe = 0;
+        teile.forEach(function (teil) { summe += teil; });
+        if (summe > 1) {
+          for (let i = 0; i < teile.length; i++) teile[i] /= summe;
+        }
+        let kante = 0;
+        const kanten = teile.map(function (teil) { kante += teil; return kante; });
+        failBis = kanten[0];
+        gutBis = kanten[1];
+        neuBis = kanten[2];
+        streitBis = kanten[3];
+        plunderBis = kanten[4];
+        krankBis = kanten[5];
+        schwere = Math.max(1, krank);
       }
       if (los < failBis) {
         lern.werbePause = sim.woche + rng.int(1, 3);
@@ -1513,15 +1525,20 @@ globalThis.LERN = globalThis.LERN || {};
         const tage = lern.mitglieder.length ? (vorher - lern.vorrat) / lern.mitglieder.length : 0;
         protokoll("versorgung", lern.name + ": ein Lager wird geplündert. Etwa " + tage.toFixed(1) + " Vorratstage weg.", true);
       } else if (los < krankBis) {
-        const treffer = Math.min(8, Math.max(1, Math.floor(lern.mitglieder.length * 0.05)));
+        const basisTreffer = Math.min(8, Math.max(1, Math.floor(lern.mitglieder.length * 0.05)));
+        const treffer = schwere === 1
+          ? basisTreffer
+          : Math.min(lern.mitglieder.length, Math.max(1, Math.round(basisTreffer * schwere)));
         let gesetzt = 0;
         for (let i = 0; i < lern.mitglieder.length && gesetzt < treffer; i++) {
           if (rng.next() > 0.2) continue;
           const p = person(lern.mitglieder[i]);
           if (!p) continue;
-          p.krankBis = sim.woche + rng.int(1, 3);
+          const dauer = rng.int(1, 3);
+          p.krankBis = sim.woche + (schwere === 1 ? dauer : dauer * Math.max(1, Math.round(schwere)));
           gesetzt += 1;
         }
+        sim.zaehler.kranke += gesetzt;
         protokoll("versorgung", lern.name + ": Krankheit. Einige Menschen fallen für die Arbeit aus.", false);
       } else {
         const werber = lern.mitglieder.map(person).filter(function (p) { return p && p.typ === 1; })[0];
@@ -1629,12 +1646,15 @@ globalThis.LERN = globalThis.LERN || {};
         return;
       }
       if (sim.woche >= parameter.horizontWochen) {
-        let grund = "Der Zeithorizont ist erreicht. Höchste Ebene: L" + hoechste + ".";
+        const waechst = sim.wochenOhneWachstum < parameter.stillstandWochen;
+        let grund = waechst
+          ? "Der Zeithorizont ist erreicht, das Netz wächst noch. Höchste Ebene: L" + hoechste + "."
+          : "Der Zeithorizont ist erreicht. Höchste Ebene: L" + hoechste + ".";
         if (sim.deckel && !sim.deckel.reicht) {
           grund = "L" + ziel + " liegt über dem Bevölkerungsdeckel: etwa " + sim.deckel.bedarf +
             " Menschen nötig, " + sim.deckel.pool + " bereit. Höchste Ebene: L" + hoechste + ".";
         }
-        beende("stillstand", grund);
+        beende(waechst ? "langsam" : "stillstand", grund);
       }
     }
 

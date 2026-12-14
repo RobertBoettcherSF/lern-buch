@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>LERN-Paket lesen</title>
-  <link rel="stylesheet" href="styles.css?v=2.0.0">
+  <link rel="stylesheet" href="styles.css?v=2.1.0">
 </head>
 <body>
   <header>
@@ -43,8 +43,8 @@
       }
       var paket = JSON.parse(text);
       if (!paket || paket.format !== "lernsim") throw new Error("Kein lernsim-Paket.");
-      if (paket.version !== 1) throw new Error("Unbekannte Version " + paket.version + ".");
-      kopf.textContent = paket.anzahl + " Läufe, erzeugt " + (paket.erzeugtAm || "—") + ". " + (paket.hinweis || "");
+      kopf.textContent = paket.anzahl + " Läufe, erzeugt " + (paket.erzeugtAm || "—") +
+        ". Ausgang: Erfolg, langsam (wächst am Horizont noch), Stillstand (Wachstum steht), gescheitert. " + (paket.hinweis || "");
       var zeilen = (paket.laeufe || []).map(function (lauf) {
         var aus = lauf.ausgang || {};
         var m = lauf.meilen || {};

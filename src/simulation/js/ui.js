@@ -149,8 +149,9 @@
     const badge = $("ausgangAnzeige");
     badge.className = "ausgang " + (aus.ergebnis || "");
     if (aus.ergebnis === "laeuft") badge.textContent = timer ? "läuft" : "bereit";
-    else if (aus.ergebnis === "erfolg") badge.textContent = "L4 erreicht";
+    else if (aus.ergebnis === "erfolg") badge.textContent = "L" + ((sim.parameter && sim.parameter.zielEbene) || 4) + " erreicht";
     else if (aus.ergebnis === "gescheitert") badge.textContent = "gescheitert";
+    else if (aus.ergebnis === "langsam") badge.textContent = "langsam";
     else badge.textContent = "Stillstand";
     if (aus.grund && aus.ergebnis !== "laeuft") badge.title = aus.grund;
   }
@@ -169,14 +170,13 @@
   }
 
   function autoZaehlen() {
-    let erfolge = 0;
-    let ohne = 0;
+    const zahlen = { erfolg: 0, langsam: 0, stillstand: 0, gescheitert: 0 };
     autoLaeufe.forEach(function (lauf) {
       if (lauf.abgebrochen) return;
-      if (lauf.ausgang && lauf.ausgang.ergebnis === "erfolg") erfolge += 1;
-      else ohne += 1;
+      const ergebnis = lauf.ausgang && lauf.ausgang.ergebnis;
+      if (zahlen[ergebnis] != null) zahlen[ergebnis] += 1;
     });
-    return { erfolge: erfolge, ohne: ohne };
+    return zahlen;
   }
 
   function autoStatusZeile() {
@@ -187,7 +187,8 @@
       return;
     }
     const zahlen = autoZaehlen();
-    let text = autoLaeufe.length + " Läufe gesammelt, " + zahlen.erfolge + " Erfolge, " + zahlen.ohne + " ohne Erfolg.";
+    let text = autoLaeufe.length + " Läufe gesammelt, " + zahlen.erfolg + " Erfolge, " +
+      zahlen.langsam + " langsam, " + zahlen.stillstand + " Stillstand, " + zahlen.gescheitert + " gescheitert.";
     if (autoAktiv && autoFortschritt) {
       text += " Gerade Saat " + autoFortschritt.saat + ", Woche " + autoFortschritt.woche + ".";
     } else if (autoAktiv) {
@@ -396,7 +397,7 @@
 
   function autoWorkerSicher() {
     if (autoWorker) return autoWorker;
-    autoWorker = new Worker("js/auto-worker.js?v=2.0.0");
+    autoWorker = new Worker("js/auto-worker.js?v=2.1.0");
     autoWorker.onmessage = function (event) {
       const msg = event.data || {};
       if (msg.art === "fortschritt") {

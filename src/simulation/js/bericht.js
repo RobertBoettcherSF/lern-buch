@@ -130,7 +130,7 @@ function meilenText(meilen, bis) {
     return [
       "# LERN-Simulationsbericht",
       "",
-      "Modell **" + (LERN.MODELL || "2.0.0") + "**.",
+      "Modell **" + (LERN.MODELL || "2.1.0") + "**.",
       "",
       "Saat **" + sim.saat + "**. Daten: " + sim.weltTitel + " (`" + sim.weltId + "`).",
       "Start: " + sim.startOrt + ", " + sim.startStrasse + ". Zielebene: L" + (p.zielEbene || 4) +
@@ -148,9 +148,11 @@ function meilenText(meilen, bis) {
         ? "Erfolg. " + aus.grund
         : aus.ergebnis === "gescheitert"
           ? "Gescheitert. " + aus.grund
-          : aus.ergebnis === "stillstand"
-            ? "Stillstand. " + aus.grund
-            : "Der Lauf ist noch nicht zu Ende. " + (aus.grund || "Zwischenstand."),
+          : aus.ergebnis === "langsam"
+            ? "Langsam. " + aus.grund
+            : aus.ergebnis === "stillstand"
+              ? "Stillstand. " + aus.grund
+              : "Der Lauf ist noch nicht zu Ende. " + (aus.grund || "Zwischenstand."),
       "",
       "Woche " + sim.woche + ", Tag " + sim.tag + ". Höchste Ebene: L" + (aus.hoechsteEbene || 0) + ".",
       "",
@@ -220,7 +222,7 @@ function meilenText(meilen, bis) {
     const text = markdown(sim, profil);
     const objekt = {
       titel: "LERN-Simulationsbericht",
-      modell: LERN.MODELL || "2.0.0",
+      modell: LERN.MODELL || "2.1.0",
       saat: sim.saat,
       erzeugtAm: new Date().toISOString(),
       ausgang: sim.ausgang,
