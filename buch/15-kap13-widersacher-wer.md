@@ -56,7 +56,7 @@ Jemand, der im Auftrag von außen handelt (etwa einer bewaffneten Gruppe, eines 
 
 ### Typ 7: Der Währungsmissbraucher *(eigener Typ, neu durch Teil II)*
 
-Jemand, der die **Konten oder die Währung** für sich nutzt: wer sich selbst oder Verwandten Einheiten gutschreibt, **zwei Nummern** besitzt, Belege fälscht, Tokens nachmacht, Ausweise verkauft oder Preise und Requisitionen zu eigenen Gunsten beeinflusst. Beach nennt Betrug und Diebstahl ausdrücklich als Risiken des Geldsystems (Kap. 40, „Risk and Fraud“). Die Schutzregeln stehen in Kapitel 7.8 und 8.12; die Warnzeichen in Kapitel 14 (Gruppe D).
+Jemand, der die **Konten oder die Währung** für sich nutzt: wer sich selbst oder Verwandten Credits gutschreibt, **zwei Nummern** besitzt, Belege fälscht, Tokens nachmacht, Ausweise verkauft oder Preise und Requisitionen zu eigenen Gunsten beeinflusst. Beach nennt Betrug und Diebstahl ausdrücklich als Risiken des Geldsystems (Kap. 40, „Risk and Fraud“). Die Schutzregeln stehen in Kapitel 7.8 und 8.12; die Warnzeichen in Kapitel 14 (Gruppe D).
 
 ## 13.4 Wie häufig ist das?
 

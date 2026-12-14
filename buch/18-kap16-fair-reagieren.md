@@ -98,7 +98,7 @@ Beach schreibt an einigen Stellen deutlich härter, als dieses Buch es empfiehlt
 | Maßnahme | Haltung | Begründung / Bedingung |
 |---|---|---|
 | 🤝 **Angebot der Mitgliedschaft** | **Ja, immer zuerst** | Jede Person im Gebiet bekommt das Angebot, Ausweis und Konto zu erhalten (Kapitel 7). |
-| 🏪 **Übernahme von Gebieten und Läden** | **Ja**, in der Notlage | Gegen **Entschädigung** in LERN-Währung, mit Quittung, Preisliste und Berufung (Kapitel 8.8). |
+| 🏪 **Übernahme von Gebieten und Läden** | **Ja**, in der Notlage | Gegen **Entschädigung** in LERN-Währung, mit Quittung, Preisliste und Berufung (Kapitel 8.9). |
 | 📜 **Grundbedingungen für den Erhalt von Ressourcen** | **Ja** | Ausweis und Konto, Mitarbeit nach Fähigkeit, Beachtung der Prinzipien. Wer Ausweis und Konto **ablehnt**, bekommt **keine Ressourcen** des LERN – das ist keine Strafe, sondern Folge der Steuerung. |
 | 🚪 **Ausschluss, Exil und Verweisung** | **Ja**, als letzte Stufe | Erst nach Stufen 0–6; Gremium **und** L2 entscheiden; Anhörung und Berufung vorher; Maßnahme befristet und überprüfbar. Auch hier: Menschlichkeit, keine Gewalt über das Nötige hinaus; Mitgabe von Wasser und Verpflegung für den ersten Tag [PRÜFEN: Eigener Vorschlag]. |
 | ⛓️ **Zwangsarbeit** | **Nein** | Arbeit wird bezahlt und ist freiwillig; wer nicht arbeitet, bekommt keine Zuteilung außer der Grundversorgung. |

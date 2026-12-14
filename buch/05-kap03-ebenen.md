@@ -69,7 +69,7 @@ Wichtige Regeln für die höheren Ebenen:
 
 - Höhere Gremien haben ebenfalls **neun Mitglieder** und eine **Amtszeit von drei Jahren**, versetzt, sodass jedes Jahr etwa ein Drittel neu bestimmt wird.
 - **„Up or out“** (hoch oder raus): Niemand bleibt länger als drei Jahre auf derselben Ebene. Entweder die Person wird in die nächste Ebene gewählt, oder sie tritt ab.
-- Entscheidungen eines höheren Gremiums haben **absolute Autorität** über die LERN darunter. Die unteren Ebenen unterstehen den oberen. Das **Währungssystem** (Kapitel 8) ist dabei das wichtigste Steuerungsinstrument jeder Ebene.
+- Entscheidungen eines höheren Gremiums haben **absolute Autorität** über die LERN darunter. Die unteren Ebenen unterstehen den oberen. Das **Währungssystem** (Kapitel 8) ist dabei das wichtigste Steuerungsinstrument jeder Ebene: **Jede Ebene gibt ihre eigenen Credits aus** (L1-Credits, L2-Credits …), die immer weiter reichen, je höher die Ebene liegt (L8-Credits wären so etwas wie € oder USD).
 - Gleichzeitig gilt das **Subsidiaritätsprinzip** (Beach, Kap. 22): Aufgaben sollen immer **auf der niedrigsten möglichen Ebene** erledigt werden – erst beim Einzelnen und der Familie, dann in der kleinsten Gemeinschaft. Höhere Ebenen sollen nur das übernehmen, was die untere nicht leisten kann. Beach warnt ausdrücklich vor Überzentralisierung und Bürokratie.
 - **Einzelne Personen** haben nirgendwo Macht. Es entscheidet immer das Gremium.
 - Wer sich ungerecht behandelt fühlt, kann sich an die höhere Ebene wenden (Berufung).

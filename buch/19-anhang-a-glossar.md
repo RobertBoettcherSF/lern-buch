@@ -2,7 +2,9 @@
 
 Alle Begriffe, die im Buch vorkommen, mit Verweis auf das Kapitel, in dem sie erklärt werden. Quelle der Begriffe ist, soweit nicht anders angegeben, die Begriffsliste und der Text in Beachs *Society After Doomsday*. **Eigene Begriffe** sind mit „(eigen)“ gekennzeichnet.
 
-**Abschreibung (Demurrage)** – Beachs Mittel gegen das Horten von Währung: ein regelmäßiger Abzug auf Guthaben (sein Beispiel: 10 % pro Monat). Kap. 8.7.
+**Abschreibung (Demurrage, Negativzins)** – Beachs Mittel gegen das Horten von Währung: ein regelmäßiger Abzug auf Guthaben (sein Beispiel: 10 % pro Monat, Kap. 42). Kap. 8.8.
+
+**Beschlussbuch (eigen)** – Buch des Gremiums, in dem jede Parameteränderung mit Datum, Wert und Begründung steht. Kap. 8.14.
 
 **Alternate (Nachrücker)** – Ersatzmitglied, das bei der Wahl in fester Reihenfolge mitgewählt wird und nachrückt, wenn ein Platz im Gremium frei wird; es ersetzt auch den Aufsteiger in ein höheres Gremium. Kap. 6.6, 6.8.
 
@@ -18,7 +20,13 @@ Alle Begriffe, die im Buch vorkommen, mit Verweis auf das Kapitel, in dem sie er
 
 **Beschlagnahme / Requisition** – Notfallregel: Vorräte, Werkzeug, Räume oder Flächen werden für alle beansprucht, **gegen Entschädigung** in LERN-Währung. Kap. 5.2, 8.8.
 
-**Check (Beleg)** – Beachs Zahlungsbeleg mit Aussteller-Konto, Empfänger-Konto, Betrag und Datum. Kap. 8.10.
+**Credits / LX-Credits (eigen, nach Beachs „credits“ und „LERN dollars“)** – Die Währung einer Ebene: L1-Credits, L2-Credits, L3-Credits, L4-Credits … Je höher die Ebene, desto weiter die Reichweite; L8-Credits wären etwa wie € oder USD. „Credits“ ist ein beschreibender Platzhalter, nicht der Markenname. Kap. 8.2, 8.12.
+
+**Darlehen (eigen, „Kredit“ im alten Sinn)** – Credits, die das Gremium Mitgliedern oder Betrieben auf das Konto gutschreibt; ohne Zinsen, Rückzahlung aus dem Erlös, bei Misserfolg Abschreibung oder Erlass. Kap. 8.6.
+
+**Dispo (eigen, nach Beachs „limit of Entitlement“)** – Betrag, um den ein Konto ins Minus gehen darf; vom Gremium je Ebene festgelegt. Kap. 8.6.
+
+**Check (Beleg)** – Beachs Zahlungsbeleg mit Aussteller-Konto, Empfänger-Konto, Betrag und Datum. Kap. 8.11.
 
 **Community List (Gemeinschaftsliste)** – Die Liste aller Konten mit Nummer, Name und Kennzeichen (A, B, C, D, E). Kap. 7.2, 7.4.
 
@@ -32,11 +40,17 @@ Alle Begriffe, die im Buch vorkommen, mit Verweis auf das Kapitel, in dem sie er
 
 **Eskalationsleiter (eigen)** – Acht Stufen (0–7) von Beobachten bis Ausschluss. Kap. 16.2.
 
+**Erlassjahr (Jubilee)** – Beachs biblisch begründete Idee, am Ende der alten Ordnung alle früheren Schulden zu vergeben (Kap. 37); bei uns auch als Generalerlass durch Gremiumsbeschluss möglich. Kap. 8.6.
+
 **Ernstfall (eigen)** – Jede Lage, in der Menschen in einem Gebiet plötzlich auf sich allein gestellt sind; in Landshut: Versorgungsausfall und Ausfall der zentralen Steuerung. Kap. 1.4.
 
 **Entitlement (Anspruch, Zuteilung)** – Beachs Begriff für den Anspruch auf Güter und Dienste, den die Währung verkörpert, und für den Betrag, den das Gremium einer Person zuteilt. Kap. 8.1, 8.5.
 
 **Fiat-Währung** – Währung ohne Deckung durch Gold; sie gilt, weil die Gemeinschaft sie annimmt. Kap. 8.1.
+
+**Grundzuteilung (eigen)** – Regelmäßiger fester Betrag an jedes Mitglied, ähnlich einem bedingungslosen Grundeinkommen; Höhe und Rhythmus beschließt das Gremium. Kap. 8.5.
+
+**Haushaltstitel (eigen, nach Beachs Tagesordnung Kap. 42)** – Budget für eine Aufgabe (Schule, Sicherheit, Altenpflege, Medizin, Betriebe). Kap. 8.10.
 
 **Keim (eigen)** – LERN-Vorstufe aus zwei bis wenigen Menschen. Kap. 9.
 
@@ -58,6 +72,8 @@ Alle Begriffe, die im Buch vorkommen, mit Verweis auf das Kapitel, in dem sie er
 
 **Nachrücker** – siehe Alternate.
 
+**Parameter (eigen)** – Stellschrauben der Währung (Willkommensgeld, Grundzuteilung, Abschreibung, Dispo, Darlehensregeln, Haushaltstitel, Preise, Wechselregeln), die das Gremium einer Ebene per Beschluss ändern kann. Kap. 8.14.
+
 **Ponerologie** – „Lehre vom Bösen“. Bei Beach die Untersuchung, wie ehrgeizige, skrupellose Menschen an die Spitze von Gesellschaften gelangen. Kap. 13. Der Begriff stammt ursprünglich aus der Arbeit von Andrzej Łobaczewski (*Political Ponerology*) [PRÜFEN].
 
 **Prüfziffer (eigen)** – Letzte Stelle der Ausweisnummer; sie hilft, Tippfehler zu erkennen. Kap. 7.5.
@@ -78,9 +94,9 @@ Alle Begriffe, die im Buch vorkommen, mit Verweis auf das Kapitel, in dem sie er
 
 **Subsidiarität** – Aufgaben werden auf der niedrigsten Ebene erledigt, die sie leisten kann. Kap. 3.3.
 
-**Token / Schein** – Von der Kontoführung ausgegebene Zahlungsmittel für kleine Beträge, eventuell mit Verfallsdatum. Kap. 8.10.
+**Token / Schein** – Von der Kontoführung ausgegebene Zahlungsmittel für kleine Beträge, eventuell mit Verfallsdatum. Kap. 8.11.
 
-**Transaktionsregister (Community Transaction Register)** – Gemeinschaftsbuch aller Zahlungen mit Transaktionsnummer; der Prüfpfad. Kap. 8.10.
+**Transaktionsregister (Community Transaction Register)** – Gemeinschaftsbuch aller Zahlungen mit Transaktionsnummer; der Prüfpfad. Kap. 8.11.
 
 **Triage** – Auswahl und Einteilung von Neuankömmlingen nach Gesundheit und Fähigkeiten. Kap. 6.7.
 
@@ -90,6 +106,10 @@ Alle Begriffe, die im Buch vorkommen, mit Verweis auf das Kapitel, in dem sie er
 
 **Vier-Augen-Prinzip (eigen)** – An Schlüsselstellen (Lager, Liste, Funk, Konten) immer zwei Personen. Kap. 15.3.
 
-**Währung des LERN [NAME OFFEN]** – Die von den LERNed ausgegebene Fiat-Währung („LERN-Dollar“, „credits“ bei Beach); bis zur Namenswahl „Einheit“. Kap. 8.
+**Wechselstelle (eigen)** – Stelle des Gremiums, an der Credits einer Ebene gegen Credits einer anderen Ebene getauscht werden. Kap. 8.12.
+
+**Willkommensgeld (eigen, früher „Startguthaben“)** – Einmaliger Betrag bei Aufnahme eines neuen Mitglieds. Kap. 8.5.
+
+**Währung des LERN [NAME OFFEN]** – Die von den LERNed jeder Ebene ausgegebene Fiat-Währung („LERN-Dollar“, „credits“ bei Beach), bei uns **LX-Credits** je Ebene; der Markenname ist noch offen. Kap. 8.
 
 **Widersacher (interner)** – Mitglied oder Gewählter, dessen Handeln die Regeln aushöhlt, Macht an sich zieht, Ressourcen für sich lenkt oder spaltet. Kap. 13.2.

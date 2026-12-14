@@ -52,12 +52,12 @@ Außerdem gilt: Die Zeichen sind **für die Gemeinschaft als Ganzes** gedacht, n
 | Handelt **ohne Zustimmung des Gremiums** mit Gütern der Gemeinschaft | Tauscht Treibstoff gegen Gefälligkeiten | Beach, Kap. 16 |
 | Nutzt Gemeinschaftsleistungen, trägt aber nicht bei | Isst aus der Küche, arbeitet nicht | Beach, Kap. 16/19 („wer nicht arbeitet, soll nicht essen“) |
 | **Nicht nachvollziehbare Zählungen** | Bestände stimmen nie, Listen fehlen | eigen |
-| 💰 **Schreibt sich oder Nahestehenden Einheiten gut** | Konto einer Gewählten wächst ohne Gegenleistung | eigen, zu Beach Kap. 40 („Risk and Fraud“) |
+| 💰 **Schreibt sich oder Nahestehenden Credits gut** | Konto einer Gewählten wächst ohne Gegenleistung | eigen, zu Beach Kap. 40 („Risk and Fraud“) |
 | 🪪 **Zwei Nummern oder fremde Nummer genutzt** | Ein Mensch taucht mit zwei Konten auf; Ausweis fremder Person | eigen |
 | 🧾 **Belege oder Tokens, die nicht ins Register passen** | Transaktionsnummern fehlen; Token nachgemacht | eigen |
 | 📒 **Kontoführer allein am Register** | Nur eine Person führt die Gemeinschaftsliste | eigen (Kapitel 7.8) |
-| 🚫 **Bewertet Beanspruchungen willkürlich** | Eigene Vorräte werden nie, die der anderen immer beansprucht; Preise ohne Liste | eigen (Kapitel 8.8) |
-| 🕳️ **Verweigert die Bilanz** | Gesamtbilanz wird nicht gezeigt | eigen (Kapitel 8.12) |
+| 🚫 **Bewertet Beanspruchungen willkürlich** | Eigene Vorräte werden nie, die der anderen immer beansprucht; Preise ohne Liste | eigen (Kapitel 8.9) |
+| 🕳️ **Verweigert die Bilanz** | Gesamtbilanz wird nicht gezeigt | eigen (Kapitel 8.15) |
 
 ### Gruppe E: Verhältnis zu Information
 
@@ -103,7 +103,7 @@ Beach selbst verlangt von der Gemeinschaft, andere Sichtweisen so zu verstehen, 
 
 **Zwei (und ein Dritter):** Mara und Tobias haben einen dritten Nachbarn, Kurt (Nummer 022), aufgenommen. Nach drei Wochen fällt auf: Kurt lädt Treffen ein, ohne die anderen zu fragen, entscheidet, wer im Haus welche Vorräte bekommt, und sagt bei Widerspruch: „Ich bin im Katastrophenschutz, ich weiß das.“ **Zeichen:** B (Autorität anmaßen, Titel), D (Vorräte), C (isoliert Kritikerin Mara). Der d4 (Kapitel 9.3) darf hier **nicht** über „Kurts Autorität“ entscheiden: Eine Regelverletzung wird nicht ausgewürfelt. **Dreierprüfung:** drei Vorfälle, zwei Zeugen, konkrete Regelverletzung. → Gespräch (Kapitel 16).
 
-**Dorf Birkenau:** Gerd, der frühere Bürgermeister, wird Beauftragter für Sicherheit. Er bildet einen Wachtrupp aus seinem Freundeskreis, lässt sich für Wachdienste **großzügig Einheiten gutschreiben**, trägt eine alte Amtskette, spricht im Gasthof von „denen im Gremium, die keine Ahnung haben“ und lagert Diesel im eigenen Schuppen „aus Sicherheitsgründen“. **Zeichen:** B, C, D (auch Währung), E. **Dreierprüfung:** Erfüllt.
+**Dorf Birkenau:** Gerd, der frühere Bürgermeister, wird Beauftragter für Sicherheit. Er bildet einen Wachtrupp aus seinem Freundeskreis, lässt sich für Wachdienste **großzügig L1-Credits gutschreiben**, trägt eine alte Amtskette, spricht im Gasthof von „denen im Gremium, die keine Ahnung haben“ und lagert Diesel im eigenen Schuppen „aus Sicherheitsgründen“. **Zeichen:** B, C, D (auch Währung), E. **Dreierprüfung:** Erfüllt.
 
 **Am Rosengarten (150):** Dennis, der IT-Fachmann, ist Beauftragter für Kommunikation. Er führt als Einziger den Funkkontakt zur Nachbargemeinde und berichtet dem Gremium nur das, was „wichtig“ ist. In der Versammlung beschreibt er alle Nachbarn als bedrohlich, schlägt vor, „zur Sicherheit“ die Versammlung zu verkürzen, und er schmeichelt zwei Gremiumsmitgliedern, die ihm folgen. **Zeichen:** E (Informationskontrolle, Angst), C, F. **Dreierprüfung:** Erfüllt, aber **hier zählt besonders die Gegenprüfung**: Vielleicht ist Dennis nur überfordert.
 

@@ -43,7 +43,7 @@ Beach nennt als Standard neun, erlaubt aber fünf, sieben oder elf. Robert hat f
 | 1–2 | Gremium | **Beauftragte benennen**: Sicherheit (Feuerwehrmann), Ernährung (Landwirt), Wasser (Elektriker), Gesundheit (Ärztin), Personal (Lehrerin), **Kontoführung (zwei Personen außerhalb des Gremiums)** |
 | 2 | Alle | **Versammlung:** Bericht, Aussprache, Fähigkeitenliste ausfüllen, **Ausweise ausstellen** |
 | 3 | Beauftragte | Erste Pläne beim Gremium einreichen (Wache, Vorräte, Wasser) |
-| 3–7 | Gremium | Pläne beraten und beschließen (nach den acht Schritten); **Preisliste und Grundzuteilung** festlegen |
+| 3–7 | Gremium | Pläne beraten und beschließen (nach den acht Schritten); **Preisliste, Willkommensgeld und Grundzuteilung** (in L1-Credits) festlegen |
 | 7 | Alle | **Versammlung:** Beschlüsse, Wachpläne, Verteilung der Arbeit, erste Gutschriften |
 | ab Woche 2 | Alle | Versammlung mindestens einmal im Monat; Gremium wöchentlich |
 | Monat 1 | Gremium | Kontakt zu den vier Nachbardörfern aufnehmen |

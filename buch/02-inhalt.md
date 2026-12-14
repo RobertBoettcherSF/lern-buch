@@ -14,7 +14,7 @@
 
 **Teil II – Ausweis und Währung: das zweite Kernthema**
 7. Mitgliedschaft, Ausweis und Konto – eine Nummer pro Mensch
-8. Die Währung des LERN – wie das LERN steuert
+8. Die Währung des LERN – wie jede Ebene ihr eigenes Geld steuert
 
 **Teil III – Drei Größen, ein Prinzip**
 9. Zwei Menschen: der Keim

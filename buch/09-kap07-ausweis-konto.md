@@ -2,7 +2,7 @@
 
 # Kapitel 7: Mitgliedschaft, Ausweis und Konto – eine Nummer pro Mensch
 
-*Herkunft: Beach, Kap. 41 („Making Money“: Community List, Kontenarten A–E, Mitzeichner, Kinderkonten, Transaktionsregister), Kap. 40 („Methods of Implementation“: jedes Mitglied ab 15 bekommt eine Identifikationsnummer und ein Entitlement-Limit; Berufung bei Unzufriedenheit), Kap. 16 (Wer nicht mitmacht, wird umgangen und später von Diensten abgekoppelt). **Roberts Entscheidung** (Dezember 2026): Die Ausweisnummer **ist** die Kontonummer; ohne Ausweis und Konto gibt es keine Ressourcen vom LERN. Nummernformat, Ablaufschritte, Schutzregeln und Beispiele: eigene Ausarbeitung.*
+*Herkunft: Beach, Kap. 39 (Belege werden bei dem LERN-Büro der Ebene verrechnet, die sie ausgestellt hat), Kap. 41 („Making Money“: Community List, Kontenarten A–E, Mitzeichner, Kinderkonten, Transaktionsregister), Kap. 40 („Methods of Implementation“: jedes Mitglied ab 15 bekommt eine Identifikationsnummer und ein Entitlement-Limit; Berufung bei Unzufriedenheit), Kap. 16 (Wer nicht mitmacht, wird umgangen und später von Diensten abgekoppelt). **Roberts Entscheidung** (Dezember 2026): Die Ausweisnummer **ist** die Kontonummer; ohne Ausweis und Konto gibt es keine Ressourcen vom LERN. Nummernformat, Ablaufschritte, Schutzregeln und Beispiele: eigene Ausarbeitung.*
 
 ## 7.1 Die Grundentscheidung in einem Satz
 
@@ -18,7 +18,7 @@ Das hat drei Gründe:
 
 Beach beschreibt die Mitgliedsliste und das Kontosystem erstaunlich konkret:
 
-- **Jedes Mitglied ab 15 Jahren** (Beach: „age of fifteen and over“) bekommt vom LERN eine **Identifikationsnummer** und ein **Limit** („Entitlement“), bis zu dem es LERN-Währung schaffen bzw. nutzen darf. Wer das Limit für zu gering hält, kann sich an das Gremium und danach an die höheren Ebenen wenden.
+- **Jedes Mitglied ab 15 Jahren** (Beach: „age of fifteen and over“) bekommt vom LERN eine **Identifikationsnummer** und ein **Limit** („Entitlement“), bis zu dem es LERN-Währung schaffen bzw. nutzen darf (Kap. 40). Dieses Limit ist bei uns das **Dispo** (Kapitel 8.6). Wer das Limit für zu gering hält, kann sich an das Gremium und danach an die höheren Ebenen wenden.
 - Die Gemeinschaft führt eine **Community List**: eine Liste aller **Konten** mit **Kontonummer, Name und Kennzeichen** („Flag“). Beach zeigt ein Beispiel mit laufenden Nummern (001, 002, 003 …).
 - Er unterscheidet **Kontenarten** durch Buchstaben (siehe 7.4).
 - **Gemeinschaftskonten** gehören zur Liste, etwa ein Schulkonto und ein Straßenkonto; für sie müssen **mehrere Personen gemeinsam unterschreiben** („two of three signers“).
@@ -32,7 +32,7 @@ Beach sagt außerdem ausdrücklich: Wer nicht teilnimmt, kann sich **zurückzieh
 
 1. **Ausweisnummer = Kontonummer.** Es gibt keine zweite Nummer.
 2. **Ohne Ausweis und Konto keine Ressourcen vom LERN.** Das gilt für Essen aus der Gemeinschaftsküche, Medizin, Schule, Wasser aus Gemeinschaftsquellen, Aufträge und Arbeit. Wer das nicht möchte, ist **nicht gezwungen**, mitzumachen – er bekommt dann aber auch nichts vom LERN. Das LERN **bietet** die Mitgliedschaft an (jederzeit, mit klaren Bedingungen), es erzwingt sie nicht.
-3. **Das LERN darf Gebiete und Vorräte übernehmen**, wenn es für die Versorgung aller nötig ist – gegen **Entschädigung in LERN-Währung** (siehe Kapitel 8.8).
+3. **Das LERN darf Gebiete und Vorräte übernehmen**, wenn es für die Versorgung aller nötig ist – gegen **Entschädigung in LERN-Währung** (siehe Kapitel 8.9).
 4. **Verweigerung ohne Schaden ist erlaubt.** Wer sich raushält und niemandem schadet, wird umgangen (so Beach), nicht verfolgt.
 5. **Wer der Gemeinschaft schadet,** kann nach einem fairen Verfahren **ausgeschlossen oder des Gebiets verwiesen** werden (Kapitel 16). **Zwangsarbeit und Hinrichtung kommen nicht in Frage.** Robert begründet die Abweichung von Beach mit dem **anderen Kulturkreis**.
 
@@ -51,6 +51,8 @@ Beach nennt fünf Kennzeichen („Flags“). Wir übernehmen sie mit deutschen B
 | **E** | Sonderkonto / Gemeinschaftskonto | Schule, Straßen, Wache, Lager, Pflege | Mehrere Unterschriften erforderlich |
 
 Hinweis zum Alter: Beach zählt 16-Jährige als Erwachsene mit **A-Konto**; zusätzlich kann das Kind ein **C-Konto** für Bildung behalten.
+
+**Eine Nummer, mehrere Ebenen (neu):** Jede Ebene hat ihre eigenen Credits (**L1-Credits, L2-Credits, L3-Credits, L4-Credits**, Kapitel 8.12). Die **Nummer bleibt eine**; zu ihr gehört je Ebene ein **Guthaben**. Im Alltag nutzt ein Mitglied meist nur das L1-Guthaben; ein Betrieb oder ein Lehrerverein kann zusätzlich ein L2- oder L3-Guthaben haben (nach Umtausch an der Wechselstelle). **Gemeinschaftskonten** (001–019) gibt es auf jeder Ebene. Die Konten werden von der **Kontoführung der jeweiligen Ebene** geführt, so wie Beach es für Belege beschreibt.
 
 ## 7.5 Das Nummernformat (eigener Vorschlag)
 
@@ -88,7 +90,7 @@ Der **Ausweis** ist ein einfaches Dokument (Karte aus Karton, Papier, später gg
 3. ✅ **Prüfung:** Wohnt die Person im Gebiet? Ab 15 Jahren? Schon registriert? (Doppelte Aufnahme ausschließen.)
 4. 🔢 **Nummer vergeben:** nächste freie laufende Nummer, Prüfziffer berechnen, Eintrag in die **Gemeinschaftsliste**.
 5. ✍️ **Ausweis ausstellen** (zwei Unterschriften), Foto optional.
-6. 🏦 **Konto eröffnen:** Startguthaben nach Beschluss des Gremiums (siehe Kapitel 8.5).
+6. 🏦 **Konto eröffnen:** **Willkommensgeld** in L1-Credits nach Beschluss des Gremiums (siehe Kapitel 8.5).
 7. 📣 **Bekanntgabe:** Name auf der ausgehängten Mitgliederliste (ohne Kontostand).
 
 ### Ablauf: Kind wird 15
@@ -106,7 +108,7 @@ Der **Ausweis** ist ein einfaches Dokument (Karte aus Karton, Papier, später gg
 ### Ablauf: Austritt oder Umzug
 
 1. Schriftliche oder mündliche Meldung beim Vorsitz.
-2. **Abrechnung:** Kontostand wird festgestellt. Guthaben kann in das neue LERN **übertragen** werden (sofern beide LERN das vereinbaren) oder bleibt für eine Frist abrufbar [PRÜFEN: Regelung für ein Landshuter Währungsgebiet in der Simulation].
+2. **Abrechnung:** Kontostand wird festgestellt. Das Guthaben in L1-Credits kann an der **Wechselstelle** in die Credits des neuen LERN getauscht werden (Kapitel 8.12) oder bleibt für eine Frist im alten LERN abrufbar.
 3. Ausweis wird entwertet, die Nummer **nicht neu vergeben**.
 
 ### Ablauf: Wer keinen Ausweis will
@@ -138,7 +140,7 @@ flowchart TD
     C -- Nein --> D[🚶 Kein Ausweis: keine LERN-Ressourcen, wird umgangen, Beitritt jederzeit möglich]
     C -- Ja --> E[🔢 Nummer vergeben = Ausweisnummer = Kontonummer]
     E --> F[✍️ Ausweis ausgestellt, zwei Unterschriften]
-    F --> G[🏦 Konto eröffnet, Startguthaben]
+    F --> G[🏦 Konto eröffnet, Willkommensgeld in L1-Credits]
     G --> H[🍲 Leistung gegen Ausweis: Essen, Medizin, Schule]
     H --> I[📒 Buchung im Transaktionsregister]
 ```

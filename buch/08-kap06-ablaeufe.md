@@ -32,7 +32,7 @@ Ausführlich in Kapitel 4. Als Checkliste:
 - [ ] 7. Gewählte beraten privat: Mitgliederliste, Grenzen, erste Prioritäten.
 - [ ] 8. Zweite Versammlung: Liste und Karte aushängen, Bericht, Aussprache.
 - [ ] 9. Zuständigkeiten vergeben (Sicherheit, Nahrung, Personal, ggf. Flüchtlinge, **Kontoführung**).
-- [ ] 10. **Ausweise und Konten** ausstellen (Kapitel 7.7), Startguthaben und Preisliste beschließen (Kapitel 8.5).
+- [ ] 10. **Ausweise und Konten** ausstellen (Kapitel 7.7), **Willkommensgeld**, Grundzuteilung und Preisliste beschließen (Kapitel 8.5, Verfahren 8.14).
 
 ## 6.3 Ablauf B: Die reguläre Sitzung des Gremiums
 
@@ -41,8 +41,8 @@ Beach beschreibt in Kapitel 42 eine **Tagesordnung mit fester Reihenfolge**. Das
 1. **Eröffnung durch den Vorsitz.** Ein **Moment der Sammlung** (Zeremonie mit LERN-Symbol, kurzes Gebet oder Stille, siehe Kapitel 5.5).
 2. **Frage zuerst:** „Was ist gerade das Wichtigste, womit wir uns befassen sollten?“
 3. **Punkt 1 – Sicherheit der Gemeinschaft.** Immer zuerst. Was bedroht uns (Unwetter, Banden, Unruhe im Inneren)? Wenn gerade nichts akut ist, kann der Punkt – laut Beach – im Konsens nach hinten rücken.
-4. **Punkt 2 – Ernährung.** Vorräte, Lager, Austausch mit anderen LERN, Nahrungsquellen. Die Bauern bekommen, was sie brauchen („the farmer comes first“). Bei Hortung: Beanspruchung gegen **Entschädigung** (Kapitel 8.8).
-5. **Punkt 2a – Währung (neu für uns, bei Beach in Kap. 42 enthalten).** Monatliche Zahlen: Einheiten im Umlauf, Vorräte, freie Arbeitskraft; Ausgaben und Zuteilungen beschließen; Bilanz für die Versammlung vorbereiten (Kapitel 8.14).
+4. **Punkt 2 – Ernährung.** Vorräte, Lager, Austausch mit anderen LERN, Nahrungsquellen. Die Bauern bekommen, was sie brauchen („the farmer comes first“). Bei Hortung: Beanspruchung gegen **Entschädigung** (Kapitel 8.9).
+5. **Punkt 2a – Währung (neu für uns, bei Beach in Kap. 42 enthalten).** Monatliche Zahlen: Credits im Umlauf, Vorräte, freie Arbeitskraft; Ausgaben und Zuteilungen beschließen; Bilanz für die Versammlung vorbereiten (Kapitel 8.17).
 5. **Punkt 3 – Beschäftigung für alle.** Die Liste aller Mitglieder durchgehen: Wer braucht Hilfe? Wer arbeitet wo? Sind die Kinder versorgt und unterrichtet? Hat jeder eine sinnvolle Aufgabe?
 6. **Punkt 4 – Schulen.** Lehrkräfte ermutigen, Kinder zuweisen.
 7. **Punkt 5 – Sicherheitsdienst und Brandschutz.** Leitung ernennen, Mittel zuweisen.
@@ -168,7 +168,7 @@ Vorschlag als Ablauf (eigene Ausarbeitung):
 - Ich gehe nach der Entscheidung **loyal mit**, auch wenn ich dagegen war.
 - Ich spreche privat mit **jedem** Mitglied über Bedürfnisse (nach Beach).
 - Ich **berichte** in jeder Versammlung, **höre zu** und lasse die Meinungen in die Beratung einfließen.
-- 💰 Ich beschließe Ausgaben der Währung **nur im Gremium** und schreibe mir selbst nichts gut (Kapitel 8.12).
+- 💰 Ich beschließe Ausgaben der Währung **nur im Gremium** und schreibe mir selbst nichts gut (Kapitel 8.15).
 - Ich werde spätestens nach drei Jahren **ersetzt** und darf erst nach drei Jahren Pause wieder gewählt werden.
 - Ich kann von meinem Gremium für die nächsthöhere Ebene **vorgeschlagen** (gewählt) werden.
 
