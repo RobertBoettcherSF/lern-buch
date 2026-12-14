@@ -52,19 +52,27 @@ globalThis.LERN = globalThis.LERN || {};
     mitmachAnteil: 0.64,
 
     /*
-     * Gewichte der sechs Typen aus Kapitel 11.3.
+     * Gewichte der sieben Typen aus Kapitel 13.3.
      * Index 0 bleibt 0. 1 Machtübernehmer, 2 Trittbrettfahrer, 3 Spalter,
-     * 4 Verweigerer, 5 gutwilliger Schaden, 6 Eingeschleuster.
+     * 4 Verweigerer, 5 gutwilliger Schaden, 6 Eingeschleuster, 7 Währungsmissbraucher.
      */
-    typGewichte: [0, 0.18, 0.22, 0.16, 0.14, 0.22, 0.08],
+    typGewichte: [0, 0.16, 0.18, 0.14, 0.12, 0.2, 0.07, 0.13],
 
-    /* Währung. Name ist ein Platzhalter. */
-    waehrungName: "Waehrung",
-    waehrungKuerzel: "LW",
+    /*
+     * Währung, Kapitel 8. Der Name ist offen; bis dahin „LERN-Währung“ und „Einheit“.
+     * Startguthaben, Grundzuteilung, Abschreibung und erlaubtes Minus sind Vorschläge.
+     * Robert hat sie noch nicht festgelegt; die Oberfläche kann sie ändern.
+     */
+    waehrungName: "LERN-Währung",
+    waehrungKuerzel: "E",
     startguthaben: 80,
+    grundzuteilung: 20,
+    abschreibungMonat: 0.02,
+    erlaubtesMinus: 30,
+    /* Obergrenze neuer Gutschriften je Mitglied in vier Wochen, ohne Startguthaben und ohne Entschädigung. */
+    anspruchLimit: 250,
     wochenlohn: 24,
     preis: 8,
-    demurrage: 0.008,
 
     /* Vorrat und Hortung */
     anfangsvorratTage: 34,
@@ -100,6 +108,7 @@ globalThis.LERN = globalThis.LERN || {};
     "Verweigerer",
     "Gutwilliger Schaden",
     "Eingeschleuster",
+    "Währungsmissbraucher",
   ];
 
   function klone(wert) {
@@ -148,27 +157,30 @@ globalThis.LERN = globalThis.LERN || {};
     p.bildungWochen = Math.round(begrenz(p.bildungWochen, 1, 30, 8));
     p.mitmachAnteil = begrenz(p.mitmachAnteil, 0.25, 1, 0.64);
 
-    const gewichte = Array.isArray(p.typGewichte) ? p.typGewichte.slice(0, 7) : STANDARD.typGewichte.slice();
-    while (gewichte.length < 7) gewichte.push(0);
+    const gewichte = Array.isArray(p.typGewichte) ? p.typGewichte.slice(0, 8) : STANDARD.typGewichte.slice();
+    while (gewichte.length < 8) gewichte.push(0);
     gewichte[0] = 0;
     let summe = 0;
-    for (let i = 1; i <= 6; i++) {
-      gewichte[i] = begrenz(gewichte[i], 0, 1, STANDARD.typGewichte[i]);
+    for (let i = 1; i <= 7; i++) {
+      gewichte[i] = begrenz(gewichte[i], 0, 1, STANDARD.typGewichte[i] || 0);
       summe += gewichte[i];
     }
     if (summe <= 0) {
       p.typGewichte = STANDARD.typGewichte.slice();
     } else {
-      for (let i = 1; i <= 6; i++) gewichte[i] /= summe;
+      for (let i = 1; i <= 7; i++) gewichte[i] /= summe;
       p.typGewichte = gewichte;
     }
 
-    p.waehrungName = String(p.waehrungName || "Waehrung").slice(0, 40);
-    p.waehrungKuerzel = String(p.waehrungKuerzel || "LW").slice(0, 8);
+    p.waehrungName = String(p.waehrungName || "LERN-Währung").slice(0, 40);
+    p.waehrungKuerzel = String(p.waehrungKuerzel || "E").slice(0, 8);
     p.startguthaben = Math.round(begrenz(p.startguthaben, 0, 500, 80));
+    p.grundzuteilung = Math.round(begrenz(p.grundzuteilung, 0, 200, 20));
+    p.abschreibungMonat = begrenz(p.abschreibungMonat, 0, 0.1, 0.02);
+    p.erlaubtesMinus = Math.round(begrenz(p.erlaubtesMinus, 0, 200, 30));
+    p.anspruchLimit = Math.round(begrenz(p.anspruchLimit, 20, 2000, 250));
     p.wochenlohn = Math.round(begrenz(p.wochenlohn, 0, 200, 24));
     p.preis = Math.round(begrenz(p.preis, 1, 100, 8));
-    p.demurrage = begrenz(p.demurrage, 0, 0.05, 0.008);
 
     p.anfangsvorratTage = begrenz(p.anfangsvorratTage, 5, 120, 42);
     p.beschlagnahme = !!p.beschlagnahme;

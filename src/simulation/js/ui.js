@@ -10,7 +10,8 @@
     "saat", "horizontWochen", "keimGroesse", "zielMenschen", "maxWaehlerL1", "gremium",
     "anteilSelbstlos", "anteilWidersacher", "anteilLesekundig", "mitmachAnteil",
     "waehrungName", "waehrungKuerzel", "einladungstempo", "anfangsvorratTage",
-    "startguthaben", "wochenlohn", "preis", "entschaedigungJeRation", "anteilEmpfaenglich",
+    "startguthaben", "grundzuteilung", "abschreibungMonat", "erlaubtesMinus",
+    "wochenlohn", "preis", "entschaedigungJeRation", "anteilEmpfaenglich",
     "bildungWochen", "dorfSiebenUnter", "ersatzleute", "minMenschenFuerAufstieg",
     "minKinderFuerHoeher", "idealKinderFuerHoeher"
   ];

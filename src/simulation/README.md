@@ -39,12 +39,12 @@ Schick die Datei so, wie der Browser sie speichert. Zum Lesen reicht ein Textedi
 
 Die Stellschrauben liegen in `js/regeln.js`. Kommentare dort verweisen auf die Kapitel. Kurz:
 
-- Mitgliedschaft vergibt eine Ausweisnummer. Dieselbe Zahl ist das Konto der Währung (Platzhalter: Waehrung, Kürzel LW). Ohne Konto gibt es keinen Lohn und keinen Vorrat aus dem LERN.
-- Die LERNed schöpfen die Währung: Startguthaben, Lohn, Preise, bei viel gehortetem Geld ein kleiner Schwund.
+- Mitgliedschaft vergibt eine Nummer im Format Kennung-Laufnummer-Prüfziffer (Beispiel RG-020-2). Dieselbe Nummer ist Ausweis und Konto. 001–019 sind Gemeinschaftskonten, Personen beginnen bei 020. Die Nummer wird nicht wiederverwendet. Ohne Konto gibt es keinen Lohn und keinen Vorrat; Erste Hilfe gibt es auch ohne Konto.
+- Der Name der Währung ist offen. Voreinstellung: LERN-Währung, Kürzel E. Startguthaben, Grundzuteilung, Abschreibung pro Monat und erlaubtes Minus stellst du in der Oberfläche ein. Die Schöpfung ist durch Vorräte und ein persönliches Limit gedrosselt. Gehortetes Guthaben wird abgeschreiben. Beanspruchte Vorräte werden in der Währung entschädigt.
 - Im Notfall können gehortete Vorräte beschlagnahmt werden. Die Entschädigung geht auf das Konto.
 - Zwei Menschen: ein Patt wird mit einem W4 entschieden (1–2 vorsichtig, 3–4 der Antrag). Gremien haben eine ungerade Größe, damit Patts selten bleiben.
 - Wer in die nächste Ebene aufsteigt, verlässt das untere Gremium. Die nächste Ersatzperson rückt nach.
-- Sechs Typen interner Widersacher, dazu eine Glocke aus Selbstlosen, Normalen und einem kleinen problematischen Anteil. Sanktionen: Gespräch, Warnung, Ausschluss, Exil. Keine Zwangsarbeit, keine Hinrichtung.
+- Sieben Typen interner Widersacher, der siebte ist der Währungsmissbraucher. Eskalation in acht Stufen (0 bis 7). Ausschluss auf Zeit und Verweisung nur als letzte Stufe und nur, wenn ein L2 mitentscheidet. Keine Zwangsarbeit, keine Hinrichtung.
 - Wer die Zettelwahl nicht lesen kann, bekommt einen Lesekurs oder geht in eine andere Gruppe. Ohne Lesen keine Stimme und kein Aufstieg der Gemeinschaft.
 - L1: Ziel 150 Menschen, mindestens 50 Wahlberechtigte, höchstens 200. Danach Teilung. Unter 80 Wahlberechtigten sieben Sitze, sonst neun. Ein L1 steigt erst ab 110 Menschen auf, außer das Gebiet ist klein und ausgeschöpft (Birkenau).
 - L2, L3 und L4 entstehen aus ideal neun benachbarten LERNs der Ebene darunter (erlaubt sind 5 bis 11, angestrebt werden 9). L4 ist der Erfolg.

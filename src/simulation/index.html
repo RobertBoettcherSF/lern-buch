@@ -58,10 +58,23 @@
         <input id="mitmachAnteil" type="number" min="0.25" max="1" step="0.01" value="0.64">
       </label>
       <label>Name der Währung
-        <input id="waehrungName" type="text" value="Waehrung" maxlength="40">
+        <input id="waehrungName" type="text" value="LERN-Währung" maxlength="40">
       </label>
       <label>Kürzel
-        <input id="waehrungKuerzel" type="text" value="LW" maxlength="8">
+        <input id="waehrungKuerzel" type="text" value="E" maxlength="8">
+      </label>
+      <p class="hinweis">Diese vier Zahlen sind noch nicht festgelegt (Kapitel 8.5–8.7). Die Vorschläge kannst du je Lauf ändern.</p>
+      <label>Startguthaben bei der Aufnahme
+        <input id="startguthaben" type="number" min="0" max="500" step="1" value="80">
+      </label>
+      <label>Grundzuteilung alle vier Wochen
+        <input id="grundzuteilung" type="number" min="0" max="200" step="1" value="20">
+      </label>
+      <label>Abschreibung pro Monat auf gehortetes Guthaben (0,02 = 2 %)
+        <input id="abschreibungMonat" type="number" min="0" max="0.1" step="0.01" value="0.02">
+      </label>
+      <label>Erlaubtes Minus auf dem Konto
+        <input id="erlaubtesMinus" type="number" min="0" max="200" step="1" value="30">
       </label>
       <label>Einladungstempo
         <input id="einladungstempo" type="number" min="0.3" max="2.5" step="0.1" value="1">
@@ -72,9 +85,6 @@
       <label class="check"><input id="beschlagnahme" type="checkbox" checked> Gehortete Vorräte im Notfall beschlagnahmen und in LW entschädigen</label>
       <details>
         <summary>Weitere Regeln</summary>
-        <label>Startguthaben
-          <input id="startguthaben" type="number" min="0" max="500" step="1" value="80">
-        </label>
         <label>Wochenlohn
           <input id="wochenlohn" type="number" min="0" max="200" step="1" value="24">
         </label>

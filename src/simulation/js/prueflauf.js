@@ -67,6 +67,8 @@ console.log("Orte", welt.ortListe.length, "Pool Nikola", welt.orte.nikola.poolAn
 const a = lauf(7, null, 40);
 const b = lauf(7, null, 40);
 assert(finger(a.sim) === finger(b.sim), "Dieselbe Saat weicht ab");
+assert(/RG-020-2/.test(a.sim.ereignisse[0].text), "Keim ohne Nummer RG-020-2: " + a.sim.ereignisse[0].text);
+assert(/RG-021-3/.test(a.sim.ereignisse[0].text), "Zweite Nummer stimmt nicht");
 console.log("Saatgleichheit ok", finger(a.sim), a.ms + " ms");
 
 const profil = a.sim.profil();
@@ -112,7 +114,10 @@ saaten.forEach(function (saat) {
   const bericht = LERN.bericht(s);
   assert(bericht.objekt.saat === saat, "Bericht ohne Saat");
   assert(bericht.objekt.parameter.saat === saat, "Parameter ohne Saat");
-  assert(bericht.objekt.parameter.waehrungKuerzel === "LW", "Währung fehlt");
+  assert(bericht.objekt.parameter.waehrungKuerzel === "E", "Währung fehlt");
+  assert(bericht.objekt.parameter.grundzuteilung != null, "Grundzuteilung fehlt");
+  assert(typeof bericht.objekt.parameter.abschreibungMonat === "number", "Abschreibung fehlt");
+  assert(bericht.objekt.parameter.erlaubtesMinus != null, "Minusgrenze fehlt");
   assert(bericht.objekt.zeitreihe.length > 10, "Zeitreihe zu kurz");
   assert(bericht.objekt.ereignisse.length > 10, "Ereignisse fehlen");
   assert(bericht.markdown.indexOf("Saat **" + saat) >= 0, "Markdown ohne Saat");

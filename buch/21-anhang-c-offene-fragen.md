@@ -1,0 +1,37 @@
+# Anhang C: Offene Fragen
+
+Die Fragen aus Entwurf v1 hat Robert größtenteils beantwortet; sie sind in den Text eingearbeitet (siehe Anhang B.4). Übrig bleiben diese **wirklich offenen** Punkte, nach Wichtigkeit.
+
+## Währung und Ausweis
+
+1. **Name der Währung [NAME OFFEN].** Nicht „Kredite“. Kandidaten in Kapitel 8.2 (Isar-Taler, LERN-Taler, Kreuzer, Batzen, Heller, Anteil, Credits, Einheit). Welcher?
+2. **Eine Währung oder mehrere?** Gibt es für Landshut eine einzige Währung (alle Ebenen) oder je Ebene eine eigene mit Wechselkurs (Beach: jede Ebene darf ausgeben)? (Kapitel 8.11)
+3. **Parameter** der Währung: Startguthaben, Grundzuteilung, Abschreibungsrate, Preisliste, erlaubtes Minus auf dem Konto. Die Simulation soll Vorschläge liefern. (Kapitel 8.5–8.7)
+4. **Ausweis- und Kontonummer:** Ist das Format `Kennung-Laufnummer-Prüfziffer` (z. B. RG-044-8) so recht? Sollen Kontostände **für alle sichtbar** oder **nur für das Mitglied und die Kontoführung** sein? (Kapitel 7.5, 7.8)
+5. **Erste Hilfe ohne Ausweis:** Wir nehmen an, dass Notversorgung (Wasser, Erste Hilfe) auch Menschen ohne Konto gewährt wird. Bestätigen? (Kapitel 7.3)
+
+## Größen und Region
+
+6. **Obergrenze 200:** Gelten die 200 für **Wahlberechtigte** (wie bei Beach) oder für **Menschen insgesamt**? (Ziel: 150 Menschen insgesamt.)
+7. **Landshut-Zuschnitt:** Stadt ≈ ein L4, Landkreis ≈ ein bis zwei L4 – ist das die gewünschte Gliederung? Aktuelle Einwohnerzahlen müssen noch nachgeschlagen werden. (Kapitel 3.2)
+8. **Beispielort:** Mara und Tobias wohnen in einem erfundenen Mehrfamilienhaus im Stadtteil Nikola; soll ein realer Stadtteil bleiben oder ein erfundener Ort?
+
+## Verfahren
+
+9. **Wer leitet die Versammlung?** Das Gremium (Kap. 14) oder die Versammlung selbst (Kap. 36)? (Kapitel 6.5)
+10. **Eigene Vorschläge, noch nicht bestätigt:** Würfelgrenzen (kein d4 bei Leben, Gesundheit, erheblichen Vorräten; Kapitel 9.3); vorläufiges Dreier-Gremium im Keim (Kapitel 9.4); außerordentliche Versammlung auf Antrag eines Zehntels oder Fünftels der Mitglieder (Kapitel 16.5); Aussetzen der Aufnahme eines L1 bei Verstoß gegen Mindeststandards (Kapitel 16.6); Wegzehrung bei Verweisung (Kapitel 16.7).
+11. **Ab wann braucht der Keim die Währung?** Vorschlag: ab etwa zehn Menschen (Kapitel 9.2); Simulation prüfen.
+
+## Rechtliches und Formales
+
+12. **Ponerologie-Zahlen im Buch.** Für die Simulation übernehmen wir Beachs Zahlen (5–10 %, 40 %); im endgültigen Buch? (Kapitel 13.4)
+13. **Rechtlicher Rahmen der Ernstfallregeln.** Requisition, Ausschluss und Verweisung sind in normalen Zeiten nach deutschem Recht nicht zulässig; das Buch gilt sie nur für den Ernstfall. Soll ein ausdrücklicher Hinweis „keine Rechtsberatung“ ins Buch?
+14. **Bestehende Überprüfungen [PRÜFEN] im Text:** Beachs Biografie (nur Selbstauskunft), Wikipedia-Zahlen zum Bunker, Todesdatum, Quelle von Łobaczewskis Ponerologie.
+
+## Erledigt (zur Information)
+
+LERN = Recovery (dann Reconstruction); Duzen; 80 = Erwachsene; 150 = insgesamt; neun Gewählte; d4 bei zwei Menschen; Aufsteiger wird durch den Nachrücker ersetzt; Hinrichtung und Zwangsarbeit nein, Ausschluss und Verweisung ja; Landshut als Bezugsregion; Autor „Robert B.“; MIT-Lizenz; nur Deutsch; Diagramme ja; Ordnerstruktur mit eigenem `src`-Ordner für die Simulation.
+
+**F9-Bericht:** Das ist die Datei, die die Simulation mit der Taste F9 herunterlädt: JSON mit Saat, Parametern, Zeitreihe, Ereignissen und Ausgang, plus eine lesbare Zusammenfassung.
+
+**Rechte an Beachs Text:** Robert bestätigt die mündliche Erlaubnis. Das Repository soll öffentlich unter der MIT-Lizenz bleiben.

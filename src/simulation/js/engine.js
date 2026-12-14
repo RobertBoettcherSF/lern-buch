@@ -71,8 +71,52 @@ globalThis.LERN = globalThis.LERN || {};
         ohneMehrheit: 0,
         neuankoemmlinge: 0,
         abweisungen: 0,
+        stufen: [0, 0, 0, 0, 0, 0, 0, 0],
+        ersteHilfeOhneKonto: 0,
+        waehrungsversuche: 0,
+        selbstbuchungVerhindert: 0,
+        zweiteNummerVerhindert: 0,
+        kennungErschoepftWoche: 0,
       },
     };
+
+    const vergebeneKennungen = {};
+    let kennungZaehler = 0;
+    const ALPHA = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+    /* Kapitel 7.5: Kennung-Laufnummer-Prüfziffer. 001–019 sind Gemeinschaftskonten. */
+    function kennungAusIndex(index) {
+      if (index < 676) return ALPHA.charAt(Math.floor(index / 26)) + ALPHA.charAt(index % 26);
+      const rest = index - 676;
+      return ALPHA.charAt(Math.floor(rest / 676) % 26) + ALPHA.charAt(Math.floor(rest / 26) % 26) + ALPHA.charAt(rest % 26);
+    }
+
+    function neueKennung(bevorzugt) {
+      if (bevorzugt && !vergebeneKennungen[bevorzugt]) {
+        vergebeneKennungen[bevorzugt] = true;
+        return bevorzugt;
+      }
+      let kennung = "";
+      do {
+        kennung = kennungAusIndex(kennungZaehler);
+        kennungZaehler += 1;
+        if (kennung.length > 2 && !sim.zaehler.kennungErschoepftWoche) {
+          sim.zaehler.kennungErschoepftWoche = sim.woche || 0;
+          protokoll("system", "Zweistellige Kennungen reichen nicht (26×26 = 676). Neue L1 bekommen eine dreistellige Kennung.", true);
+        }
+      } while (vergebeneKennungen[kennung]);
+      vergebeneKennungen[kennung] = true;
+      return kennung;
+    }
+
+    function formatiereNummer(kennung, lauf) {
+      const stellen = lauf > 999 ? 4 : 3;
+      let text = String(lauf);
+      while (text.length < stellen) text = "0" + text;
+      let summe = 0;
+      for (let i = 0; i < text.length; i++) summe += Number(text.charAt(i));
+      return kennung + "-" + text + "-" + (summe % 10);
+    }
 
     function protokoll(art, text, wichtig) {
       if (!wichtig && sim.ereignisse.length > 1800) return;
@@ -101,11 +145,19 @@ globalThis.LERN = globalThis.LERN || {};
       return !!(p && p.konto && !p.gesperrt && p.sanktion < 2 && p.lernId);
     }
 
-    function gutschreiben(p, betrag) {
+    /* grund "start" und "entschaedigung" zählen nicht auf das Ausgabe-Limit. Kapitel 8.5–8.6. */
+    function gutschreiben(p, betrag, grund) {
       if (!zugang(p) || !(betrag > 0)) return false;
-      p.guthaben += betrag;
-      sim.umlauf += betrag;
-      sim.schoepfung += betrag;
+      let menge = betrag;
+      if (grund !== "start" && grund !== "entschaedigung") {
+        const rest = Math.max(0, parameter.anspruchLimit - (p.anspruch || 0));
+        menge = Math.min(menge, rest);
+        if (menge <= 0) return false;
+        p.anspruch = (p.anspruch || 0) + menge;
+      }
+      p.guthaben += menge;
+      sim.umlauf += menge;
+      sim.schoepfung += menge;
       return true;
     }
 
@@ -128,11 +180,11 @@ globalThis.LERN = globalThis.LERN || {};
       const g = parameter.typGewichte;
       const w = rng.next();
       let summe = 0;
-      for (let t = 1; t <= 6; t++) {
-        summe += g[t];
+      for (let t = 1; t <= 7; t++) {
+        summe += g[t] || 0;
         if (w <= summe) return t;
       }
-      return 6;
+      return 7;
     }
 
     function charakterFuer(art) {
@@ -150,7 +202,10 @@ globalThis.LERN = globalThis.LERN || {};
       if (alter < 15 && art === ART_WIDER) art = ART_NORMAL;
       const p = {
         uid: uid,
-        konto: 0,
+        konto: "",
+        kontoart: "",
+        anspruch: 0,
+        ausschlussSchon: false,
         name: vor.name || "",
         alter: alter,
         art: art,
@@ -202,7 +257,7 @@ globalThis.LERN = globalThis.LERN || {};
       return haus;
     }
 
-    function neuerLern(ortId, ebene) {
+    function neuerLern(ortId, ebene, optionen) {
       const ort = welt.orte[ortId];
       const key = ebene + ":" + ortId;
       namenZaehler[key] = (namenZaehler[key] || 0) + 1;
@@ -237,7 +292,17 @@ globalThis.LERN = globalThis.LERN || {};
         ernteFaktor: 1,
         aufgeloest: false,
         notizGezeigt: false,
+        kennung: "",
+        naechsteLaufnummer: 20,
+        gemeinschaft: [],
       };
+      if (ebene <= 1) {
+        const wunsch = optionen && optionen.kennung;
+        lern.kennung = neueKennung(wunsch || "");
+        const konten = [];
+        for (let nummer = 1; nummer <= 6; nummer++) konten.push(formatiereNummer(lern.kennung, nummer));
+        lern.gemeinschaft = konten;
+      }
       lerns.push(lern);
       return lern;
     }
@@ -279,14 +344,20 @@ globalThis.LERN = globalThis.LERN || {};
         }
       }
       if (p.typ === 4 && rng.next() < 0.45) return false;
-      p.konto = sim.zaehler._konten = (sim.zaehler._konten || 0) + 1;
+      const lauf = lern.naechsteLaufnummer || 20;
+      lern.naechsteLaufnummer = lauf + 1;
+      p.kennung = lern.kennung;
+      p.laufnummer = lauf;
+      p.kontoart = p.alter < 15 ? "C" : "A";
+      p.konto = formatiereNummer(lern.kennung || "XX", lauf);
       p.lernId = lern.id;
       p.sanktion = 0;
       p.gesperrt = false;
+      p.anspruch = 0;
       lern.mitglieder.push(p.uid);
       sim.mitgliederCache += 1;
       if (lern.haushaltIds.indexOf(p.haushaltId) < 0) lern.haushaltIds.push(p.haushaltId);
-      if (parameter.startguthaben > 0) gutschreiben(p, parameter.startguthaben);
+      if (parameter.startguthaben > 0) gutschreiben(p, parameter.startguthaben, "start");
       return true;
     }
 
@@ -580,7 +651,7 @@ globalThis.LERN = globalThis.LERN || {};
       let bonus = 0;
       for (let i = 0; i < lern.mitglieder.length; i++) {
         const p = person(lern.mitglieder[i]);
-        if (!p || p.sanktion === 3) continue;
+        if (!p || p.sanktion >= 2) continue;
         esser += 1;
         const krank = p.krankBis >= sim.woche;
         if (zugang(p) && !p.verweigert && !krank && p.alter >= 15 && p.bildungRest <= 0) {
@@ -613,23 +684,41 @@ globalThis.LERN = globalThis.LERN || {};
       else if (lern.vorratTage < 16) lern.hunger = Math.min(45, lern.hunger + 0.6);
       else lern.hunger = Math.max(0, lern.hunger - 4);
 
-      const lohn = parameter.wochenlohn * (parameter.schrittTage / 7);
+      let geld = 0;
+      let kopfe = 0;
+      for (let i = 0; i < lern.mitglieder.length; i++) {
+        const p = person(lern.mitglieder[i]);
+        if (!zugang(p)) continue;
+        kopfe += 1;
+        if (p.guthaben > 0) geld += p.guthaben;
+      }
+      const wertJeKopf = lern.vorratTage * parameter.preis;
+      const geldJeKopf = kopfe ? geld / kopfe : 0;
+      let lohnFaktor = 1;
+      if (wertJeKopf > 0 && geldJeKopf > wertJeKopf * 6) lohnFaktor = 0.25;
+      else if (wertJeKopf > 0 && geldJeKopf > wertJeKopf * 3) lohnFaktor = 0.5;
+      const lohn = parameter.wochenlohn * (parameter.schrittTage / 7) * lohnFaktor;
       const preis = parameter.preis * lern.preisIndex * (parameter.schrittTage / 7);
+      const zuteilung = sim.woche > 0 && sim.woche % 4 === 0 ? parameter.grundzuteilung : 0;
+      const spargrenze = parameter.startguthaben * 2;
       for (let i = 0; i < lern.mitglieder.length; i++) {
         const p = person(lern.mitglieder[i]);
         if (!p) continue;
+        if (sim.woche % 4 === 0) p.anspruch = 0;
         const krank = p.krankBis >= sim.woche;
         const arbeitet = zugang(p) && !p.verweigert && !krank && p.alter >= 15 && p.bildungRest <= 0;
-        if (arbeitet) {
-          gutschreiben(p, lohn);
-          if (zugang(p) && p.guthaben > 0) {
-            const zahl = Math.min(p.guthaben, preis);
+        if (arbeitet) gutschreiben(p, lohn);
+        if (zuteilung > 0 && zugang(p)) gutschreiben(p, zuteilung);
+        if (zugang(p) && preis > 0) {
+          const raum = p.guthaben + parameter.erlaubtesMinus;
+          const zahl = Math.min(preis, Math.max(0, raum));
+          if (zahl > 0) {
             p.guthaben -= zahl;
             lern.kasse += zahl;
           }
         }
-        if (zugang(p) && parameter.demurrage > 0 && p.guthaben > parameter.startguthaben * 4) {
-          vernichtenBetrag(p, p.guthaben * parameter.demurrage);
+        if (zugang(p) && sim.woche % 4 === 0 && parameter.abschreibungMonat > 0 && p.guthaben > spargrenze) {
+          vernichtenBetrag(p, (p.guthaben - spargrenze) * parameter.abschreibungMonat);
         }
       }
       if (lern.vorratTage < 8) lern.preisIndex = Math.min(3.5, lern.preisIndex * 1.03);
@@ -711,7 +800,7 @@ globalThis.LERN = globalThis.LERN || {};
         haus.privat -= frei;
         lern.vorrat += frei;
         const geld = frei * parameter.entschaedigungJeRation;
-        if (!gutschreiben(empfaenger, geld)) {
+        if (!gutschreiben(empfaenger, geld, "entschaedigung")) {
           haus.privat += frei;
           lern.vorrat -= frei;
           continue;
@@ -726,63 +815,115 @@ globalThis.LERN = globalThis.LERN || {};
       lern.vorratTage = lern.vorrat / esser;
     }
 
+    /* Kapitel 16.2: Stufen 0–7. Die meisten Fälle enden bei 1–3. Stufe 7 nur mit L2. */
     function sanktionieren(p, lern) {
-      if (!p || p.sanktion === 3 || p.vorfaelle < 3) return;
-      if (p.stufe === 0) {
-        p.stufe = 1;
+      if (!p || p.sanktion >= 3 || p.vorfaelle < 3) return;
+      const name = LERN.TYP_NAMEN[p.typ] || "Konflikt";
+      function stufe(nummer) {
+        p.stufe = nummer;
         p.vorfaelle = 0;
+        sim.zaehler.stufen[nummer] += 1;
+      }
+      if (p.stufe <= 0) {
+        stufe(1);
         sim.zaehler.gespraeche += 1;
-        if (p.typ === 5 && rng.next() < 0.7) {
+        if (p.typ === 5 && rng.next() < 0.75) {
           p.stufe = 0;
-          protokoll("sanktion", bez(p) + ": Gespräch. Gutwilliger Schaden, die Aufgabe geht zurück an das Gremium.", false);
+          protokoll("sanktion", bez(p) + ": Stufe 1, Gespräch. Gutwilliger Schaden, die Aufgabe geht zurück.", false);
           return;
         }
-        protokoll("sanktion", bez(p) + ": Gespräch nach der Dreier-Regel (" + (LERN.TYP_NAMEN[p.typ] || "Konflikt") + ").", false);
+        if (p.typ !== 1 && p.typ !== 6 && p.typ !== 7 && rng.next() < 0.45) {
+          p.stufe = 0;
+          protokoll("sanktion", bez(p) + ": Stufe 1, Gespräch. Das Missverständnis ist geklärt.", false);
+          return;
+        }
+        protokoll("sanktion", bez(p) + ": Stufe 1, direktes Gespräch (" + name + ").", false);
         return;
       }
       if (p.stufe === 1) {
-        p.stufe = 2;
-        p.sanktion = 1;
-        p.vorfaelle = 0;
-        sim.zaehler.warnungen += 1;
-        protokoll("sanktion", bez(p) + ": Warnung. Das Konto bleibt offen.", true);
+        stufe(2);
+        protokoll("sanktion", bez(p) + ": Stufe 2, Hinweis an die Vertrauensperson.", false);
         return;
       }
       if (p.stufe === 2) {
-        p.stufe = 3;
-        p.sanktion = 2;
-        p.gesperrt = true;
-        p.vorfaelle = 0;
-        p.sanktionBis = sim.woche + 8;
-        sim.zaehler.auschluesse += 1;
-        if (p.imGremium) setzeErsatz(lern, p.uid, "Ausschluss");
-        protokoll("sanktion", bez(p) + ": Ausschluss bis Woche " + p.sanktionBis + ". Kein Lohn, kein Vorrat, keine Stimme. Berufung bleibt offen.", true);
-        berufung(p, lern);
+        stufe(3);
+        if (p.typ === 5 || rng.next() < 0.4) {
+          p.stufe = 0;
+          protokoll("sanktion", bez(p) + ": Stufe 3, Klärung im Gremium. Der Verdacht trägt nicht.", false);
+          return;
+        }
+        protokoll("sanktion", bez(p) + ": Stufe 3, das Gremium prüft die Dreier-Regel (" + name + ").", false);
         return;
       }
-      exil(p, lern);
-    }
-
-    function berufung(p, lern) {
-      if (!lern.elternId) return;
-      sim.zaehler.berufungen += 1;
-      const milde = p.typ === 5 || rng.next() < 0.34;
-      if (milde) {
+      if (p.stufe === 3) {
+        stufe(4);
+        protokoll("sanktion", bez(p) + ": Stufe 4, Anhörung. Die Person hört den Vorwurf und kann antworten.", true);
+        return;
+      }
+      if (p.stufe === 4) {
+        stufe(5);
         p.sanktion = 1;
-        p.gesperrt = false;
-        p.stufe = 2;
-        protokoll("sanktion", bez(p) + ": die höhere Ebene hebt den Ausschluss auf. Die Warnung bleibt.", true);
+        sim.zaehler.warnungen += 1;
+        if (p.imGremium && (p.typ === 1 || p.typ === 7)) setzeErsatz(lern, p.uid, "Aufgabenentzug");
+        protokoll("sanktion", bez(p) + ": Stufe 5, Ermahnung und Auflage. Das Konto bleibt offen.", true);
+        return;
+      }
+      if (p.stufe === 5) {
+        stufe(6);
+        sim.zaehler.berufungen += 1;
+        if (lern.elternId && (p.typ === 5 || rng.next() < 0.4)) {
+          p.sanktion = 0;
+          p.stufe = 0;
+          p.gesperrt = false;
+          protokoll("sanktion", bez(p) + ": Stufe 6, Berufung. Die höhere Ebene hebt die Auflage auf.", true);
+          return;
+        }
+        if (!lern.elternId) {
+          protokoll("sanktion", bez(p) + ": Stufe 6, Berufung beantragt. Eine höhere Ebene fehlt noch.", true);
+          return;
+        }
+        protokoll("sanktion", bez(p) + ": Stufe 6, die höhere Ebene bestätigt die Auflage.", true);
+        return;
+      }
+      if (p.stufe === 6) {
+        if (!lern.elternId) {
+          p.vorfaelle = 0;
+          return;
+        }
+        const schwer = p.typ === 1 || p.typ === 2 || p.typ === 6 || p.typ === 7;
+        if (!schwer) {
+          p.vorfaelle = 0;
+          p.stufe = 5;
+          return;
+        }
+        stufe(7);
+        if (p.ausschlussSchon) verweisung(p, lern);
+        else ausschlussAufZeit(p, lern);
       }
     }
 
-    function exil(p, lern) {
-      if (p.imGremium) setzeErsatz(lern, p.uid, "Exil");
+    function ausschlussAufZeit(p, lern) {
+      p.sanktion = 2;
+      p.gesperrt = true;
+      p.sanktionBis = sim.woche + 8;
+      p.ausschlussSchon = true;
+      sim.zaehler.auschluesse += 1;
+      if (p.imGremium) setzeErsatz(lern, p.uid, "Ausschluss auf Zeit");
+      if (lern.vorrat > 1) lern.vorrat -= 1;
+      protokoll("sanktion", bez(p) + ": Stufe 7, Ausschluss auf Zeit bis Woche " + p.sanktionBis + ". Konto und Ausweis ruhen. Wegzehrung für einen Tag. Gremium und L2.", true);
+    }
+
+    function verweisung(p, lern) {
+      if (p.imGremium) setzeErsatz(lern, p.uid, "Verweisung");
       p.sanktion = 3;
       p.gesperrt = true;
-      p.stufe = 4;
+      p.stufe = 7;
       p.imGremium = false;
-      if (p.guthaben) {
+      if (p.guthaben > 0) {
         sim.umlauf -= p.guthaben;
+        p.guthaben = 0;
+      } else if (p.guthaben < 0) {
+        lern.kasse += p.guthaben;
         p.guthaben = 0;
       }
       if (p.lernId) {
@@ -791,7 +932,32 @@ globalThis.LERN = globalThis.LERN || {};
       }
       p.lernId = 0;
       sim.zaehler.exile += 1;
-      protokoll("sanktion", bez(p) + ": Exil. Das Konto ist geschlossen, die Person verlässt das Gebiet.", true);
+      if (lern.vorrat > 1) lern.vorrat -= 1;
+      protokoll("sanktion", bez(p) + ": Stufe 7, Verweisung. Die Nummer wird nicht neu vergeben. Wegzehrung für den ersten Tag.", true);
+    }
+
+    function waehrungsversuch(p, lern) {
+      sim.zaehler.waehrungsversuche += 1;
+      if (rng.next() < 0.35) {
+        sim.zaehler.zweiteNummerVerhindert += 1;
+        if (sim.zaehler.zweiteNummerVerhindert <= 8) {
+          protokoll("konflikt", bez(p) + " will eine zweite Nummer. Abgelehnt: eine Nummer pro Mensch.", true);
+        }
+      }
+      const betrag = parameter.wochenlohn;
+      const gesperrt = p.imGremium || rng.next() < 0.65 || lern.kasse < betrag;
+      if (gesperrt) {
+        sim.zaehler.selbstbuchungVerhindert += 1;
+        if (sim.zaehler.selbstbuchungVerhindert <= 8) {
+          protokoll("konflikt", "Selbstbuchung auf " + (p.konto || "ohne Konto") + " abgelehnt. Vier Augen, keine Gutschrift ans eigene Gremium.", true);
+        }
+        return;
+      }
+      lern.kasse -= betrag;
+      p.guthaben += betrag;
+      if (sim.zaehler.waehrungsversuche <= 10) {
+        protokoll("konflikt", bez(p) + " zweigt " + betrag + " " + parameter.waehrungKuerzel + " vom Gemeinschaftskonto ab.", true);
+      }
     }
 
     function konflikte(lern) {
@@ -810,6 +976,7 @@ globalThis.LERN = globalThis.LERN || {};
         else if (p.typ === 3) chance = 0.13;
         else if (p.typ === 5) chance = 0.12;
         else if (p.typ === 6) chance = 0.09;
+        else if (p.typ === 7) chance = 0.11;
         if (rng.next() > chance) continue;
         p.vorfaelle += 1;
         lern.konflikte += 1;
@@ -823,6 +990,8 @@ globalThis.LERN = globalThis.LERN || {};
           lern.spalt += 1;
         } else if (p.typ === 6 && rng.next() < 0.5) {
           lern.vorrat = Math.max(0, lern.vorrat * 0.97);
+        } else if (p.typ === 7) {
+          waehrungsversuch(p, lern);
         }
         sanktionieren(p, lern);
       }
@@ -830,7 +999,7 @@ globalThis.LERN = globalThis.LERN || {};
       let feindlich = 0;
       lern.gremium.forEach(function (sitz) {
         const p = person(sitz.uid);
-        if (p && (p.typ === 1 || p.typ === 6) && p.sanktion < 2) feindlich += 1;
+        if (p && (p.typ === 1 || p.typ === 6 || p.typ === 7) && p.sanktion < 2) feindlich += 1;
       });
       if (lern.gremium.length && feindlich * 2 > lern.gremium.length) {
         lern.kaperWochen += 1;
@@ -996,7 +1165,7 @@ globalThis.LERN = globalThis.LERN || {};
               p.guthaben = 0;
             }
             p.lernId = 0;
-            p.konto = 0;
+            p.konto = "";
             sim.mitgliederCache -= 1;
           });
           lern.mitglieder = [];
@@ -1194,7 +1363,8 @@ globalThis.LERN = globalThis.LERN || {};
         }
         sim.zaehler.neuankoemmlinge += auf;
         sim.zaehler.abweisungen += ab;
-        protokoll("versorgung", lern.name + ": Neuankömmlinge. Aufgenommen " + auf + ", nicht aufgenommen " + ab + " (Triage oder sie erkennen das Gremium nicht an).", true);
+        if (ab > 0) sim.zaehler.ersteHilfeOhneKonto += ab;
+        protokoll("versorgung", lern.name + ": Neuankömmlinge. Aufgenommen " + auf + ", nicht aufgenommen " + ab + ". Erste Hilfe auch ohne Konto, sonst keine LERN-Ressourcen.", true);
       } else if (los < 0.66) {
         lern.konflikte += 2;
         sim.konflikteWoche += 2;
@@ -1244,7 +1414,8 @@ globalThis.LERN = globalThis.LERN || {};
         p.sanktion = 1;
         p.gesperrt = false;
         p.vorfaelle = 0;
-        protokoll("sanktion", bez(p) + ": der Ausschluss endet. Die Warnung bleibt, das Konto ist wieder offen.", false);
+        p.stufe = 5;
+        protokoll("sanktion", bez(p) + ": der Ausschluss auf Zeit endet. Konto und Ausweis gelten wieder, die Ermahnung bleibt.", false);
       }
     }
 
@@ -1383,7 +1554,7 @@ globalThis.LERN = globalThis.LERN || {};
     }
 
     function profil() {
-      const aus = { selbstlos: 0, normal: 0, widersacher: 0, typen: [0, 0, 0, 0, 0, 0, 0], konten: 0, guthabenOhneKonto: 0 };
+      const aus = { selbstlos: 0, normal: 0, widersacher: 0, typen: [0, 0, 0, 0, 0, 0, 0, 0], konten: 0, guthabenOhneKonto: 0 };
       for (let i = 1; i < personen.length; i++) {
         const p = personen[i];
         if (!p || !p.konto) {
@@ -1426,7 +1597,7 @@ globalThis.LERN = globalThis.LERN || {};
     (function gruendeAnfang() {
       const vor = welt.keim;
       const ort = welt.orte[vor.ortId];
-      const lern = neuerLern(ort.id, 0);
+      const lern = neuerLern(ort.id, 0, { kennung: "RG" });
       const haus = neuerHaushalt(ort.id, vor.vorratTage);
       const quellen = vor.personen.slice(0, parameter.keimGroesse);
       while (quellen.length < parameter.keimGroesse) quellen.push(null);
@@ -1448,7 +1619,7 @@ globalThis.LERN = globalThis.LERN || {};
       });
       haushaltEinbringen(lern, haus);
       const namen = lern.mitglieder.map(function (uid) { return bez(person(uid)); }).join(" und ");
-      protokoll("system", "Woche 0, Tag 0. Keim in " + ort.name + ", " + vor.strassenName + ": " + namen + ". Die Ausweisnummer ist die Kontonummer der " + parameter.waehrungName + " (" + parameter.waehrungKuerzel + "). Ohne dieses Konto gibt es keinen Zugang zu Vorrat und Lohn.", true);
+      protokoll("system", "Woche 0, Tag 0. Keim in " + ort.name + ", " + vor.strassenName + ": " + namen + ". Ausweisnummer und Kontonummer sind gleich (Kennung-Laufnummer-Prüfziffer). Gemeinschaftskonten " + lern.gemeinschaft[0] + " bis " + lern.gemeinschaft[5] + " sind reserviert, Personen beginnen bei 020. Ohne Konto kein Lohn und kein Vorrat; Erste Hilfe gibt es auch ohne Konto.", true);
     })();
 
     snapshot();

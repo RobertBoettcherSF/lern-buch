@@ -85,13 +85,19 @@ globalThis.LERN = globalThis.LERN || {};
       "",
       "- Mitglieder mit Konto: " + zahl(profil.konten),
       "- Davon selbstlos / normal / Widersacher: " + profil.selbstlos + " / " + profil.normal + " / " + profil.widersacher,
-      "- Typen 1–6: " + profil.typen.slice(1).join(", "),
+      "- Typen 1–7 (7 = Währungsmissbrauch): " + profil.typen.slice(1).join(", "),
       "- Umlauf: " + zahl(ende.umlauf != null ? ende.umlauf : sim.umlauf) + " " + p.waehrungKuerzel,
       "- Hunger (gewichtet): " + zahl(ende.hunger, 1),
       "- Vorrat: " + zahl(ende.vorratTage, 1) + " Tage",
       "- Patts, per W4 entschieden: " + sim.zaehler.patts,
-      "- Gespräche / Warnungen / Ausschlüsse / Exile: " +
+      "- Eskalation Stufen 1–7: " + (sim.zaehler.stufen || []).slice(1).join(" / "),
+      "- Gespräche / Ermahnungen / Ausschlüsse auf Zeit / Verweisungen: " +
         sim.zaehler.gespraeche + " / " + sim.zaehler.warnungen + " / " + sim.zaehler.auschluesse + " / " + sim.zaehler.exile,
+      "- Währungsversuche / verhinderte Selbstbuchung / verhinderte zweite Nummer: " +
+        (sim.zaehler.waehrungsversuche || 0) + " / " + (sim.zaehler.selbstbuchungVerhindert || 0) + " / " + (sim.zaehler.zweiteNummerVerhindert || 0),
+      sim.zaehler.kennungErschoepftWoche
+        ? "- Zweistellige Kennungen aufgebraucht in Woche " + sim.zaehler.kennungErschoepftWoche + "."
+        : "- Zweistellige Kennungen haben für diesen Lauf gereicht.",
       "- Berufungen: " + sim.zaehler.berufungen,
       "- Beschlagnahmen: " + sim.zaehler.beschlagnahmen + ", Entschädigung " + zahl(sim.zaehler.entschaedigung) + " " + p.waehrungKuerzel,
       "- Lesekurse abgeschlossen: " + sim.zaehler.bildung + ", Mitgliedschaft anderswo: " + sim.zaehler.anderswo,
