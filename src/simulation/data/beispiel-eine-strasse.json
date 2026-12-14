@@ -1,0 +1,81 @@
+{
+  "datenvertrag": 1,
+  "id": "beispiel-eine-strasse",
+  "titel": "Mini-Beispiel: eine Straße mit Haushalten",
+  "hinweis": "So sehen echte Straßen- und Haushaltsdaten aus. Diese Datei ist absichtlich zu klein für ein L4. Im Formular laden, um den Anschluss zu prüfen.",
+  "start": {
+    "ortId": "muster",
+    "haushaltId": "haus-1"
+  },
+  "gebiete": [
+    {
+      "id": "mustergebiet",
+      "name": "Mustergebiet",
+      "art": "beispiel",
+      "orte": [
+        {
+          "id": "muster",
+          "name": "Musterort",
+          "acker": 0.45,
+          "fiktiv": true,
+          "strassen": [
+            {
+              "id": "rosenweg",
+              "name": "Rosenweg",
+              "haushalte": [
+                {
+                  "id": "haus-1",
+                  "vorratTage": 18,
+                  "faehigkeiten": [
+                    "vernetzung",
+                    "elektro"
+                  ],
+                  "personen": [
+                    {
+                      "name": "Robert",
+                      "alter": 45,
+                      "faehigkeit": "vernetzung",
+                      "art": "normal"
+                    },
+                    {
+                      "name": "Alex",
+                      "alter": 52,
+                      "faehigkeit": "elektro",
+                      "art": "selbstlos"
+                    }
+                  ]
+                },
+                {
+                  "id": "haus-2",
+                  "erwachsene": 2,
+                  "kinder": 1,
+                  "vorratTage": 12,
+                  "faehigkeiten": [
+                    "acker"
+                  ]
+                },
+                {
+                  "id": "haus-3",
+                  "erwachsene": 1,
+                  "kinder": 0,
+                  "vorratTage": 6,
+                  "faehigkeiten": [
+                    "pflege"
+                  ]
+                },
+                {
+                  "id": "haus-4",
+                  "erwachsene": 2,
+                  "kinder": 2,
+                  "vorratTage": 9,
+                  "mitmachen": false
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "kanten": []
+}

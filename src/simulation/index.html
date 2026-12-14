@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LERN-Simulation · Landshut</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <p class="kicker">Local Economy Recovery Network</p>
+    <h1>Simulation für Landshut</h1>
+    <p class="lead">Du startest mit einem Keim aus zwei Nachbarn in Nikola und lässt das Netz über Stadt und Landkreis wachsen. Ein Lauf endet, wenn ein L4 steht, die Versorgung bricht oder die Zeit um ist. Dieselbe Saat ergibt denselben Lauf.</p>
+    <div class="kopf">
+      <span id="saatAnzeige">Saat —</span>
+      <span id="zeitAnzeige">Tag 0 · Woche 0</span>
+      <span id="ausgangAnzeige" class="ausgang">noch kein Lauf</span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside>
+      <h2>Einstellungen</h2>
+      <p class="hinweis">Die Werte gelten, wenn du neu startest. Währung ist ein Platzhalter, der Name ist noch offen.</p>
+      <label>Saat
+        <input id="saat" type="number" min="1" step="1" value="20261214">
+      </label>
+      <button type="button" class="neben" id="neueSaat">Neue Saat würfeln</button>
+      <label>Horizont in Wochen
+        <input id="horizontWochen" type="number" min="20" max="400" step="1" value="170">
+      </label>
+      <label>Keimgröße
+        <select id="keimGroesse">
+          <option value="2" selected>2 Menschen</option>
+          <option value="3">3 Menschen</option>
+        </select>
+      </label>
+      <label>Zielgröße eines L1 (Menschen)
+        <input id="zielMenschen" type="number" min="60" max="220" step="1" value="150">
+      </label>
+      <label>Obergrenze (Wahlberechtigte)
+        <input id="maxWaehlerL1" type="number" min="60" max="400" step="1" value="200">
+      </label>
+      <label>Gremium (ungerade)
+        <input id="gremium" type="number" min="5" max="15" step="2" value="9">
+      </label>
+      <label>Anteil Selbstlose
+        <input id="anteilSelbstlos" type="number" min="0.01" max="0.2" step="0.01" value="0.08">
+      </label>
+      <label>Anteil Widersacher
+        <input id="anteilWidersacher" type="number" min="0.01" max="0.25" step="0.01" value="0.07">
+      </label>
+      <label>Anteil Lesekundige
+        <input id="anteilLesekundig" type="number" min="0.4" max="1" step="0.01" value="0.92">
+      </label>
+      <label class="check"><input id="bildungAnbieten" type="checkbox" checked> Lesekurs anbieten, sonst Mitgliedschaft anderswo</label>
+      <label>Mitmach-Anteil außerhalb der Beispiele
+        <input id="mitmachAnteil" type="number" min="0.25" max="1" step="0.01" value="0.64">
+      </label>
+      <label>Name der Währung
+        <input id="waehrungName" type="text" value="Waehrung" maxlength="40">
+      </label>
+      <label>Kürzel
+        <input id="waehrungKuerzel" type="text" value="LW" maxlength="8">
+      </label>
+      <label>Einladungstempo
+        <input id="einladungstempo" type="number" min="0.3" max="2.5" step="0.1" value="1">
+      </label>
+      <label>Anfangsvorrat in Tagen
+        <input id="anfangsvorratTage" type="number" min="5" max="120" step="1" value="34">
+      </label>
+      <label class="check"><input id="beschlagnahme" type="checkbox" checked> Gehortete Vorräte im Notfall beschlagnahmen und in LW entschädigen</label>
+      <details>
+        <summary>Weitere Regeln</summary>
+        <label>Startguthaben
+          <input id="startguthaben" type="number" min="0" max="500" step="1" value="80">
+        </label>
+        <label>Wochenlohn
+          <input id="wochenlohn" type="number" min="0" max="200" step="1" value="24">
+        </label>
+        <label>Preis einer Ration
+          <input id="preis" type="number" min="1" max="100" step="1" value="8">
+        </label>
+        <label>Entschädigung je beschlagnahmter Ration
+          <input id="entschaedigungJeRation" type="number" min="0" max="30" step="1" value="4">
+        </label>
+        <label>Empfängliche unter den Normalen
+          <input id="anteilEmpfaenglich" type="number" min="0" max="0.8" step="0.01" value="0.4">
+        </label>
+        <label>Wochen bis zum Lesen
+          <input id="bildungWochen" type="number" min="1" max="30" step="1" value="8">
+        </label>
+        <label>Sieben Sitze unter so vielen Wahlberechtigten (0 = aus)
+          <input id="dorfSiebenUnter" type="number" min="0" max="120" step="1" value="80">
+        </label>
+        <label>Ersatzleute
+          <input id="ersatzleute" type="number" min="1" max="6" step="1" value="3">
+        </label>
+        <label>Menschen, bevor ein L1 aufsteigt
+          <input id="minMenschenFuerAufstieg" type="number" min="50" max="200" step="1" value="110">
+        </label>
+        <label>Mindestens so viele LERNs für die nächste Ebene
+          <input id="minKinderFuerHoeher" type="number" min="3" max="9" step="1" value="5">
+        </label>
+        <label>Ideal (wird angestrebt)
+          <input id="idealKinderFuerHoeher" type="number" min="5" max="11" step="1" value="9">
+        </label>
+        <p class="hinweis">Die feinen Ertrags- und Sanktionswerte stehen in <code>js/regeln.js</code>. Sie landen mit im Bericht.</p>
+      </details>
+      <p class="hinweis">Gebietsdaten tauschen: JSON im Datenvertrag 1 laden. Voreinstellung ist <code>data/landshut-synthetisch.json</code>.</p>
+      <label>Andere Gebietsdatei
+        <input id="datei" type="file" accept="application/json,.json">
+      </label>
+      <p id="datenStatus" class="hinweis"></p>
+      <p id="fehler" class="fehler" hidden></p>
+    </aside>
+
+    <main>
+      <div class="werkzeug">
+        <button type="button" id="start">Neu starten</button>
+        <button type="button" id="schritt" class="neben" disabled>Eine Woche</button>
+        <button type="button" id="lauf" disabled>Lauf</button>
+        <button type="button" id="bericht" class="neben" disabled>Bericht (F9)</button>
+      </div>
+      <div class="kacheln" id="kacheln"></div>
+      <label class="achse">Zeitachse
+        <span id="achsenLabel">Tag 0 · Woche 0</span>
+        <input id="zeit" type="range" min="0" max="0" value="0" disabled>
+      </label>
+      <div class="diagramme">
+        <section class="diagramm">
+          <h3>Mitglieder</h3>
+          <canvas id="chartMitglieder"></canvas>
+        </section>
+        <section class="diagramm">
+          <h3>LERNs je Ebene</h3>
+          <p class="legende">
+            <span><i style="background:#8d8474"></i>Keim</span>
+            <span><i style="background:#143e42"></i>L1</span>
+            <span><i style="background:#2f6b45"></i>L2</span>
+            <span><i style="background:#c47b2b"></i>L3</span>
+            <span><i style="background:#8d3a2a"></i>L4</span>
+          </p>
+          <canvas id="chartEbenen"></canvas>
+        </section>
+        <section class="diagramm">
+          <h3>Währung im Umlauf</h3>
+          <canvas id="chartGeld"></canvas>
+        </section>
+        <section class="diagramm">
+          <h3>Konflikte in der Woche</h3>
+          <canvas id="chartKonflikt"></canvas>
+        </section>
+        <section class="diagramm">
+          <h3>Hunger</h3>
+          <canvas id="chartHunger"></canvas>
+        </section>
+        <section class="diagramm">
+          <h3>Vorrat in Tagen</h3>
+          <canvas id="chartVorrat"></canvas>
+        </section>
+      </div>
+      <section class="protokoll">
+        <h2>Protokoll</h2>
+        <div class="filter" id="filter">
+          <button type="button" class="an" data-art="alle">Alle</button>
+          <button type="button" data-art="ebene">Ebenen</button>
+          <button type="button" data-art="wahl">Wahlen</button>
+          <button type="button" data-art="konflikt">Konflikte</button>
+          <button type="button" data-art="sanktion">Sanktionen</button>
+          <button type="button" data-art="versorgung">Versorgung</button>
+          <button type="button" data-art="bildung">Bildung</button>
+        </div>
+        <ol id="log"></ol>
+      </section>
+    </main>
+  </div>
+  <footer>
+    Personen und Beispielstraßen sind erfunden. Einwohnerzahlen sind gerundete Orientierungswerte. Bericht: Taste F9 oder der Knopf. Die Datei enthält JSON und eine Markdown-Zusammenfassung.
+  </footer>
+  <script src="js/zufall.js"></script>
+  <script src="js/regeln.js"></script>
+  <script src="js/daten.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/bericht.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>
