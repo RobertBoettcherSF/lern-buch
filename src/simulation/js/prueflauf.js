@@ -11,7 +11,7 @@ const wurzel = path.join(__dirname, "..");
 const context = { console: console, globalThis: null };
 context.globalThis = context;
 vm.createContext(context);
-["zufall.js", "regeln.js", "daten.js", "engine.js", "bericht.js"].forEach(function (datei) {
+["zufall.js", "regeln.js", "daten.js", "waehrung.js", "engine.js", "bericht.js", "paket.js"].forEach(function (datei) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, datei), "utf8"), context, { filename: datei });
 });
 
@@ -67,8 +67,109 @@ console.log("Orte", welt.ortListe.length, "Pool Nikola", welt.orte.nikola.poolAn
 const a = lauf(7, null, 40);
 const b = lauf(7, null, 40);
 assert(finger(a.sim) === finger(b.sim), "Dieselbe Saat weicht ab");
-assert(/RG-020-2/.test(a.sim.ereignisse[0].text), "Keim ohne Nummer RG-020-2: " + a.sim.ereignisse[0].text);
-assert(/RG-021-3/.test(a.sim.ereignisse[0].text), "Zweite Nummer stimmt nicht");
+const probeA = LERN.parameterAusSaat(11, LERN.normalisiere({}));
+const probeB = LERN.parameterAusSaat(11, LERN.normalisiere({}));
+const probeC = LERN.parameterAusSaat(12, LERN.normalisiere({}));
+assert(JSON.stringify(probeA) === JSON.stringify(probeB), "Parameter aus der Saat sind nicht fest");
+assert(JSON.stringify(probeA) !== JSON.stringify(probeC), "Zwei Saaten liefern dieselben Parameter");
+assert([5, 7, 9, 11].indexOf(probeA.gremium) >= 0, "Gremium außerhalb 5/7/9/11");
+assert(probeA.keimGroesse >= 2 && probeA.keimGroesse <= 5, "Keimgröße");
+const paar2 = LERN.planLauf(2, 4242, LERN.normalisiere({ horizontWochen: 80 }));
+const paar3 = LERN.planLauf(3, 4242, LERN.normalisiere({ horizontWochen: 80 }));
+assert(paar2.plan.art === "keim-paar" && paar2.parameter.keimGroesse === 2, "Paar 2");
+assert(paar3.plan.art === "keim-paar" && paar3.parameter.keimGroesse === 3, "Paar 3");
+assert(paar2.plan.paar === paar3.plan.paar && paar2.parameter.saat === paar3.parameter.saat, "Paar teilt die Saat nicht");
+assert(paar2.parameter.horizontWochen === 80 && paar3.parameter.horizontWochen === 80, "Paar-Parameter driften");
+assert(paar2.parameter.anfangsvorratTage === paar3.parameter.anfangsvorratTage, "Paar unterscheidet mehr als die Keimgröße");
+const kompakt = LERN.laufKompakt(a.sim);
+assert(kompakt.saat === 7 && kompakt.reihe.length >= 5 && kompakt.reihe.length <= 48, "Kompakte Reihe");
+assert(kompakt.meilen && "L4" in kompakt.meilen && kompakt.konflikt.typen.length === 8, "Meilen oder Typen fehlen");
+const paket = LERN.paketObjekt([kompakt]);
+assert(paket.format === "lernsim" && paket.version === 2 && paket.anzahl === 1, "Paketkopf");
+assert(kompakt.kennzahlen && "wocheL3" in kompakt.kennzahlen && "hungerSpitze" in kompakt.kennzahlen, "Zielzahlen fehlen");
+assert(kompakt.kennzahlen.zielEbene === 4 && "wocheZiel" in kompakt.kennzahlen, "Zielebene fehlt im Paket");
+assert(LERN.normalisiere({}).zielEbene === 4, "Voreinstellung ist nicht L4");
+assert(LERN.normalisiere({}).anteilWerber === 0.14, "Werber-Anteil fehlt");
+assert(LERN.normalisiere({}).einladungstempo === undefined, "Einladungstempo ist noch ein Parameter");
+assert(a.sim.waehrungModell === "lx-credits", "Währungsmodell ist nicht lx-credits");
+assert(a.sim.oekonomie && a.sim.oekonomie.invariantOk !== false, "Umlauf der LX-Credits bricht");
+assert(a.sim.oekonomie.monatsreihe.length > 0, "Monatsreihe der Wirtschaft fehlt");
+assert(a.sim.zaehler.besuche > 0 && a.sim.zaehler.absagen >= 0, "Keine Werberbesuche");
+const deckel = LERN.bevoelkerungsdeckel(daten, LERN.normalisiere({}));
+assert(deckel.pool >= LERN.bedarfEbene(4, LERN.normalisiere({})), "L4 liegt über dem Pool");
+assert(deckel.pool < LERN.bedarfEbene(5, LERN.normalisiere({})), "L5 passt in den Pool");
+assert(deckel.pool < LERN.bedarfEbene(6, LERN.normalisiere({})), "L6 passt in den Pool");
+const simZiel5 = LERN.erstelleSimulation(daten, { saat: 1, zielEbene: 5 });
+assert(simZiel5.deckel && simZiel5.deckel.reicht === false, "L5 wird als erreichbar gemeldet");
+assert(LERN.bericht(simZiel5).objekt.zielEbene === 5, "Bericht ohne Zielebene");
+assert(/Bevölkerungsdeckel/.test(LERN.bericht(simZiel5).markdown), "Bericht ohne Deckel");
+assert(/reicht nicht/.test(LERN.bericht(simZiel5).markdown), "Bericht verschweigt, dass L5 nicht geht");
+const laufL1 = lauf(7, { zielEbene: 1 }, 60);
+assert(laufL1.sim.ausgang.ergebnis === "erfolg" && laufL1.sim.meilen.L1, "Zielebene L1 endet nicht bei L1: " + laufL1.sim.ausgang.grund);
+assert(!laufL1.sim.meilen.L4, "Zielebene L1 läuft bis L4 weiter");
+let hatZiel = false;
+for (let schrittZiel = 0; schrittZiel < LERN.SWEEP.length * 8; schrittZiel++) {
+  const planZiel = LERN.planLauf(schrittZiel * 6, 3);
+  if (planZiel.plan.feld === "zielEbene" && planZiel.parameter.zielEbene === 6) hatZiel = true;
+}
+assert(hatZiel, "Sweep variiert die Zielebene nicht");
+assert(LERN.normalisiere({}).ausfallRate === 1 && LERN.normalisiere({}).krankheitsRate === 1, "Ausfall oder Krankheit ohne Voreinstellung");
+const historie = [];
+LERN.BELASTUNG.forEach(function (spec) {
+  const gitter = spec.feld === "keimGroesse"
+    ? [2, 3, 4, 5]
+    : LERN.SWEEP.filter(function (eintrag) { return eintrag.feld === spec.feld; })[0].werte;
+  gitter.forEach(function (wert) {
+    const unsicher = spec.feld === "anfangsvorratTage" && wert === 5;
+    historie.push({
+      abgebrochen: false,
+      saat: 1,
+      plan: { art: "sweep", feld: spec.feld, wert: wert },
+      parameter: { zielEbene: 4, [spec.feld]: wert },
+      meilen: { L4: unsicher ? null : { woche: 100, tag: 700 } },
+      kennzahlen: { l4: !unsicher, zielEbene: 4, zielErreicht: !unsicher }
+    });
+    if (unsicher) {
+      historie.push({
+        abgebrochen: false,
+        saat: 2,
+        plan: { art: "sweep", feld: spec.feld, wert: wert },
+        parameter: { zielEbene: 4, anfangsvorratTage: 5 },
+        meilen: { L4: { woche: 120, tag: 840 } },
+        kennzahlen: { l4: true }
+      });
+    }
+  });
+});
+const grenz = LERN.planLauf(6, 5, null, historie);
+assert(grenz.plan.art === "grenze", "Grenzprobe fehlt: " + (grenz.plan && grenz.plan.art));
+assert(grenz.plan.feld === "anfangsvorratTage" && grenz.parameter.anfangsvorratTage === 5, "Grenzprobe geht nicht ins unsichere Band");
+assert(grenz.parameter.zielEbene === 4, "Grenzprobe zielt nicht auf L4");
+assert(LERN.planLauf(6, 5).plan.art === "sweep", "Ohne Historie bleibt der Sweep");
+assert(/ROS-020-2/.test(a.sim.ereignisse[0].text), "Keim ohne Nummer ROS-020-2: " + a.sim.ereignisse[0].text);
+assert(/ROS-021-3/.test(a.sim.ereignisse[0].text), "Zweite Nummer stimmt nicht");
+a.sim.reihe.forEach(function (punkt) {
+  assert(Number.isFinite(punkt.umlauf), "Umlauf nicht endlich in Woche " + punkt.woche);
+  assert(Number.isFinite(punkt.hunger), "Hunger nicht endlich in Woche " + punkt.woche);
+});
+const nullVorrat = LERN.normalisiere({ anfangsvorratTage: 0, anteilSelbstlos: 0 });
+assert(nullVorrat.anfangsvorratTage === 0, "Anfangsvorrat 0 wurde begrenzt");
+assert(nullVorrat.anteilSelbstlos === 0, "Selbstlose 0 wurden begrenzt");
+assert(!nullVorrat.anpassungen.length, "0 wurde als Anpassung gemeldet");
+const sweep0 = LERN.planLauf(0, 99);
+assert(sweep0.plan.art === "sweep" && sweep0.parameter.anfangsvorratTage === 0, "Erster Sweep ist nicht 0 Vorratstage");
+const lhs1 = LERN.planLauf(1, 100);
+assert(lhs1.plan.art === "lhs" && lhs1.plan.achsen, "Zweiter Lauf ist kein Latin Hypercube");
+let hatNull = false;
+let hatHart = false;
+let hatWenigLesen = false;
+for (let schritt = 0; schritt < LERN.SWEEP.length * 9; schritt++) {
+  const plan = LERN.planLauf(schritt * 6, 50);
+  if (plan.plan.feld === "anfangsvorratTage" && plan.parameter.anfangsvorratTage === 0) hatNull = true;
+  if (plan.plan.feld === "anteilWidersacher" && plan.parameter.anteilWidersacher >= 0.3) hatHart = true;
+  if (plan.plan.feld === "anteilLesekundig" && plan.parameter.anteilLesekundig <= 0.35) hatWenigLesen = true;
+}
+assert(hatNull && hatHart && hatWenigLesen, "Sweep deckt die harten Ränder nicht ab");
 console.log("Saatgleichheit ok", finger(a.sim), a.ms + " ms");
 
 const profil = a.sim.profil();
@@ -104,6 +205,7 @@ saaten.forEach(function (saat) {
     "ms", ergebnis.ms
   );
   assert(s.profil().guthabenOhneKonto === 0, "Guthaben ohne Konto, Saat " + saat);
+  assert(s.oekonomie && s.oekonomie.invariantOk !== false && Number.isFinite(s.umlauf), "LX-Ledger, Saat " + saat);
   assert(s.zaehler.patts > 0, "Kein W4, Saat " + saat);
   assert(s.zaehler.aufstiege > 0, "Kein Ersatz beim Aufstieg, Saat " + saat);
   assert(s.ausgang.ergebnis === "erfolg", "Saat " + saat + " erreicht kein L4: " + s.ausgang.grund);
@@ -124,5 +226,17 @@ saaten.forEach(function (saat) {
   assert(bericht.objekt.zusammenfassung_markdown.length > 400, "Zusammenfassung leer");
   assert(bericht.dateiname.indexOf(String(saat)) >= 0, "Dateiname ohne Saat");
 });
+
+const vergleichSaaten = [58878914, 59407590];
+const vergleich = vergleichSaaten.map(function (saat) {
+  return lauf(saat, { keimGroesse: 3, gremium: 7, anfangsvorratTage: 5, horizontWochen: 400 });
+});
+const wochenL4 = vergleich.map(function (ergebnis) { return ergebnis.sim.meilen.L4 && ergebnis.sim.meilen.L4.woche; });
+const enden = vergleich.map(function (ergebnis) { return ergebnis.sim.reihe[ergebnis.sim.reihe.length - 1].mitglieder; });
+console.log("Saatvergleich L4", wochenL4, "Mitglieder", enden, vergleich.map(function (ergebnis) { return ergebnis.sim.ausgang.ergebnis; }));
+assert(
+  wochenL4[0] !== wochenL4[1] || Math.abs(enden[0] - enden[1]) > 500,
+  "Zwei Saaten mit denselben Parametern laufen fast gleich: " + wochenL4.join(" / ") + " Wochen, " + enden.join(" / ") + " Mitglieder"
+);
 
 if (!process.exitCode) console.log("Prüflauf in Ordnung.");

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LERN-Paket lesen</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <p class="kicker">lernsim Version 1</p>
+    <h1>Paket lesen</h1>
+    <p class="lead">Eine .lernsim-Datei ist gzip-komprimiertes JSON. Du wählst sie hier aus und siehst Saat, Ausgang und die Woche von L1 bis L4. Dieselbe Datei lässt sich auch mit <code>DecompressionStream("gzip")</code> und <code>JSON.parse</code> öffnen.</p>
+  </header>
+  <label>Paket
+    <input id="datei" type="file" accept=".lernsim,application/gzip,application/json">
+  </label>
+  <p id="fehler" class="fehler" hidden></p>
+  <p id="kopf" class="hinweis"></p>
+  <div id="tabelle"></div>
+  <script>
+    "use strict";
+    var fehler = document.getElementById("fehler");
+    var kopf = document.getElementById("kopf");
+    var tabelle = document.getElementById("tabelle");
+
+    function zeigeFehler(text) {
+      fehler.hidden = !text;
+      fehler.textContent = text || "";
+    }
+
+    function woche(punkt) {
+      return punkt && punkt.woche != null ? String(punkt.woche) : "—";
+    }
+
+    async function oeffnen(puffer) {
+      var text;
+      try {
+        var strom = new Blob([puffer]).stream().pipeThrough(new DecompressionStream("gzip"));
+        text = await new Response(strom).text();
+      } catch (err) {
+        text = new TextDecoder().decode(puffer);
+      }
+      var paket = JSON.parse(text);
+      if (!paket || paket.format !== "lernsim") throw new Error("Kein lernsim-Paket.");
+      if (paket.version !== 1) throw new Error("Unbekannte Version " + paket.version + ".");
+      kopf.textContent = paket.anzahl + " Läufe, erzeugt " + (paket.erzeugtAm || "—") + ". " + (paket.hinweis || "");
+      var zeilen = (paket.laeufe || []).map(function (lauf) {
+        var aus = lauf.ausgang || {};
+        var m = lauf.meilen || {};
+        var ende = (lauf.reihe || [])[lauf.reihe.length - 1] || {};
+        return "<tr><td>" + lauf.saat + "</td><td>" + (aus.ergebnis || "") +
+          (lauf.abgebrochen ? " (abgebrochen)" : "") + "</td><td>" + (aus.woche != null ? aus.woche : "—") +
+          "</td><td>" + woche(m.L1) + "</td><td>" + woche(m.L2) + "</td><td>" + woche(m.L3) +
+          "</td><td>" + woche(m.L4) + "</td><td>" + (ende.m != null ? ende.m : "—") + "</td></tr>";
+      }).join("");
+      tabelle.innerHTML = "<table><thead><tr><th>Saat</th><th>Ausgang</th><th>Woche</th><th>L1</th><th>L2</th><th>L3</th><th>L4</th><th>Mitglieder</th></tr></thead><tbody>" +
+        zeilen + "</tbody></table>";
+    }
+
+    document.getElementById("datei").addEventListener("change", function () {
+      var datei = this.files && this.files[0];
+      if (!datei) return;
+      zeigeFehler("");
+      datei.arrayBuffer().then(oeffnen).catch(function (err) {
+        tabelle.innerHTML = "";
+        zeigeFehler(err && err.message ? err.message : "Die Datei ließ sich nicht lesen.");
+      });
+    });
+  </script>
+  <style>
+    table { width: 100%; border-collapse: collapse; background: var(--karte); margin-top: 1rem; }
+    th, td { text-align: left; padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--linie); font-variant-numeric: tabular-nums; }
+    label { max-width: 28rem; }
+  </style>
+</body>
+</html>

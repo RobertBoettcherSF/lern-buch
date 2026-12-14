@@ -15,6 +15,7 @@
       <span id="saatAnzeige">Saat —</span>
       <span id="zeitAnzeige">Tag 0 · Woche 0</span>
       <span id="ausgangAnzeige" class="ausgang">noch kein Lauf</span>
+      <button type="button" id="auto">Auto</button>
     </div>
   </header>
 
@@ -29,10 +30,23 @@
       <label>Horizont in Wochen
         <input id="horizontWochen" type="number" min="20" max="400" step="1" value="170">
       </label>
+      <label>Zielebene
+        <select id="zielEbene">
+          <option value="1">L1</option>
+          <option value="2">L2</option>
+          <option value="3">L3</option>
+          <option value="4" selected>L4</option>
+          <option value="5">L5</option>
+          <option value="6">L6</option>
+        </select>
+      </label>
+      <p id="zielHinweis" class="hinweis"></p>
       <label>Keimgröße
         <select id="keimGroesse">
-          <option value="2" selected>2 Menschen</option>
-          <option value="3">3 Menschen</option>
+          <option value="2" selected>2 Menschen, Patt mit W4</option>
+          <option value="3">3 Menschen, Tribunal</option>
+          <option value="4">4 Menschen</option>
+          <option value="5">5 Menschen</option>
         </select>
       </label>
       <label>Zielgröße eines L1 (Menschen)
@@ -45,13 +59,13 @@
         <input id="gremium" type="number" min="5" max="15" step="2" value="9">
       </label>
       <label>Anteil Selbstlose
-        <input id="anteilSelbstlos" type="number" min="0.01" max="0.2" step="0.01" value="0.08">
+        <input id="anteilSelbstlos" type="number" min="0" max="0.3" step="0.01" value="0.08">
       </label>
       <label>Anteil Widersacher
-        <input id="anteilWidersacher" type="number" min="0.01" max="0.25" step="0.01" value="0.07">
+        <input id="anteilWidersacher" type="number" min="0" max="0.4" step="0.01" value="0.07">
       </label>
       <label>Anteil Lesekundige
-        <input id="anteilLesekundig" type="number" min="0.4" max="1" step="0.01" value="0.92">
+        <input id="anteilLesekundig" type="number" min="0.2" max="1" step="0.01" value="0.92">
       </label>
       <label class="check"><input id="bildungAnbieten" type="checkbox" checked> Lesekurs anbieten, sonst Mitgliedschaft anderswo</label>
       <label>Mitmach-Anteil außerhalb der Beispiele
@@ -63,26 +77,40 @@
       <label>Kürzel
         <input id="waehrungKuerzel" type="text" value="E" maxlength="8">
       </label>
-      <p class="hinweis">Diese vier Zahlen sind noch nicht festgelegt (Kapitel 8.5–8.7). Die Vorschläge kannst du je Lauf ändern.</p>
-      <label>Startguthaben bei der Aufnahme
-        <input id="startguthaben" type="number" min="0" max="500" step="1" value="80">
+      <p class="hinweis">Startwerte nach der Ökonomie-Spec (Willkommensgeld, Grundzuteilung, Abschreibung als Negativzins, Dispo). Jedes Gremium kann sie im Lauf per Beschluss ändern. Credits gehören immer zu einer Ebene: L1-Credits bis L4-Credits.</p>
+      <label>Willkommensgeld
+        <input id="startguthaben" type="number" min="0" max="500" step="1" value="50">
       </label>
-      <label>Grundzuteilung alle vier Wochen
-        <input id="grundzuteilung" type="number" min="0" max="200" step="1" value="20">
+      <label>Grundzuteilung
+        <input id="grundzuteilung" type="number" min="0" max="200" step="1" value="30">
       </label>
-      <label>Abschreibung pro Monat auf gehortetes Guthaben (0,02 = 2 %)
-        <input id="abschreibungMonat" type="number" min="0" max="0.1" step="0.01" value="0.02">
+      <label>Abschreibung (Negativzins)
+        <input id="abschreibungMonat" type="number" min="0" max="0.1" step="0.01" value="0">
       </label>
-      <label>Erlaubtes Minus auf dem Konto
-        <input id="erlaubtesMinus" type="number" min="0" max="200" step="1" value="30">
+      <label>Dispo
+        <input id="erlaubtesMinus" type="number" min="0" max="200" step="1" value="50">
       </label>
-      <label>Einladungstempo
-        <input id="einladungstempo" type="number" min="0.3" max="2.5" step="0.1" value="1">
+      <label class="check"><input id="ratPasstAn" type="checkbox" checked> Gremium passt die Geldparameter im Lauf an</label>
+      <label>Außen nimmt Credits ab Ebene (0 = nie)
+        <input id="aussenMindestEbene" type="number" min="0" max="4" step="1" value="4">
       </label>
+      <label>Werber-Anteil
+        <input id="anteilWerber" type="number" min="0" max="0.4" step="0.01" value="0.14">
+      </label>
+      <label>Starrheit, Mitte (0 offen, 1 stur)
+        <input id="starrheitMitte" type="number" min="0" max="1" step="0.01" value="0.62">
+      </label>
+      <p class="hinweis">Werber sind Mitglieder, die jede Woche Leute besuchen. Die Starrheit ist eine Verteilung: Empfängliche (weiter unten) sitzen im leichten Gipfel, die anderen um die Mitte, plus/minus die Streuung. Ob jemand eintritt, hängt vom Besuch ab, von der Nachbarschaft, vom Hunger und davon, ob die Gruppe sichtbar funktioniert.</p>
       <label>Anfangsvorrat in Tagen
-        <input id="anfangsvorratTage" type="number" min="5" max="120" step="1" value="34">
+        <input id="anfangsvorratTage" type="number" min="0" max="180" step="1" value="34">
       </label>
-      <label class="check"><input id="beschlagnahme" type="checkbox" checked> Gehortete Vorräte im Notfall beschlagnahmen und in LW entschädigen</label>
+      <label>Ausfälle und Plünderungen (1 = voreingestellt)
+        <input id="ausfallRate" type="number" min="0" max="4" step="0.1" value="1">
+      </label>
+      <label>Krankheit (1 = voreingestellt)
+        <input id="krankheitsRate" type="number" min="0" max="4" step="0.1" value="1">
+      </label>
+      <label class="check"><input id="beschlagnahme" type="checkbox" checked> Gehortete Vorräte im Notfall beschlagnahmen und in der LERN-Währung entschädigen</label>
       <details>
         <summary>Weitere Regeln</summary>
         <label>Wochenlohn
@@ -94,8 +122,11 @@
         <label>Entschädigung je beschlagnahmter Ration
           <input id="entschaedigungJeRation" type="number" min="0" max="30" step="1" value="4">
         </label>
-        <label>Empfängliche unter den Normalen
+        <label>Empfängliche unter den Normalen (leichter Gipfel der Starrheit)
           <input id="anteilEmpfaenglich" type="number" min="0" max="0.8" step="0.01" value="0.4">
+        </label>
+        <label>Starrheit, Streuung
+          <input id="starrheitStreuung" type="number" min="0" max="0.5" step="0.01" value="0.18">
         </label>
         <label>Wochen bis zum Lesen
           <input id="bildungWochen" type="number" min="1" max="30" step="1" value="8">
@@ -150,6 +181,8 @@
             <span><i style="background:#2f6b45"></i>L2</span>
             <span><i style="background:#c47b2b"></i>L3</span>
             <span><i style="background:#8d3a2a"></i>L4</span>
+            <span><i style="background:#6b3f86"></i>L5</span>
+            <span><i style="background:#243056"></i>L6</span>
           </p>
           <canvas id="chartEbenen"></canvas>
         </section>
@@ -191,8 +224,10 @@
   <script src="js/zufall.js"></script>
   <script src="js/regeln.js"></script>
   <script src="js/daten.js"></script>
+  <script src="js/waehrung.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/bericht.js"></script>
+  <script src="js/paket.js"></script>
   <script src="js/charts.js"></script>
   <script src="js/ui.js"></script>
 </body>

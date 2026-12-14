@@ -77,6 +77,18 @@ h1 {
 .ausgang.erfolg { border-color: var(--feld); color: var(--feld); }
 .ausgang.gescheitert, .ausgang.stillstand { border-color: var(--siegel); color: var(--siegel); }
 
+#auto {
+  background: var(--karte);
+  color: var(--tief);
+  border: 1px solid var(--tief);
+  padding: 0.35rem 0.7rem;
+}
+
+#auto.laeuft {
+  background: var(--tief);
+  color: var(--karte);
+}
+
 .layout {
   display: grid;
   grid-template-columns: minmax(250px, 310px) minmax(0, 1fr);
@@ -136,6 +148,23 @@ summary { cursor: pointer; color: var(--tief); }
 .hinweis {
   font-size: 0.82rem;
   color: var(--leise);
+}
+
+.hinweis.warn {
+  color: var(--siegel);
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.92rem;
+}
+
+th, td {
+  text-align: left;
+  padding: 0.35rem 0.45rem;
+  border-bottom: 1px solid #ddd4c4;
+  vertical-align: top;
 }
 
 .fehler {

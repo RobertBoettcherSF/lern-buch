@@ -22,6 +22,8 @@ globalThis.LERN = globalThis.LERN || {};
     saat: 20261214,
     schrittTage: 7,
     horizontWochen: 170,
+    /* Erfolg und Ende des Laufs. L5/L6 nur, wenn das Gebiet genug Menschen hat. */
+    zielEbene: 4,
     wochenProAmtsjahr: 52,
 
     /* Größen, Kapitel 7–9 */
@@ -65,10 +67,14 @@ globalThis.LERN = globalThis.LERN || {};
      */
     waehrungName: "LERN-Währung",
     waehrungKuerzel: "E",
-    startguthaben: 80,
-    grundzuteilung: 20,
-    abschreibungMonat: 0.02,
-    erlaubtesMinus: 30,
+    /* Startwerte der Ökonomie-Spec. Das Gremium kann sie im Lauf per Beschluss ändern. */
+    startguthaben: 50,
+    grundzuteilung: 30,
+    abschreibungMonat: 0,
+    erlaubtesMinus: 50,
+    /* 0 = Anbieter draußen nehmen keine LERN-Credits. Sonst die niedrigste Ebene, die sie annehmen. */
+    aussenMindestEbene: 4,
+    ratPasstAn: true,
     /* Obergrenze neuer Gutschriften je Mitglied in vier Wochen, ohne Startguthaben und ohne Entschädigung. */
     anspruchLimit: 250,
     wochenlohn: 24,
@@ -76,13 +82,29 @@ globalThis.LERN = globalThis.LERN || {};
 
     /* Vorrat und Hortung */
     anfangsvorratTage: 34,
+    /* Unter so vielen Vorratstagen gilt ein Mensch als unterversorgt. Hunger im Bericht ist der Anteil dieser Menschen in Prozent. */
+    rationstage: 7,
+    /* 1 = normale Ernteausfälle, höher verschärft Nachschub- und Plünderungsereignisse. */
+    ernteSchock: 1,
+    /* 1 = die voreingestellte Häufigkeit. 0 schaltet Ausfälle und Plünderung aus, höher macht sie häufiger. */
+    ausfallRate: 1,
+    /* 1 = die voreingestellte Häufigkeit von Krankheit. 0 keine Wellen, höher mehr Ausfall der Arbeit. */
+    krankheitsRate: 1,
     beschlagnahme: true,
     beschlagnahmeUnterTage: 8,
     haushaltBehaeltTage: 8,
     entschaedigungJeRation: 4,
 
-    /* Tempo */
-    einladungstempo: 1,
+    /*
+     * Werben statt eines Temposchiebers.
+     * anteilWerber: Anteil der tauglichen Erwachsenen, die jede Woche losgehen.
+     * starrheitMitte: Mitte der Starrheit bei den nicht Empfänglichen (0 offen, 1 stur).
+     * starrheitStreuung: halbe Breite dieser Verteilung.
+     * anteilEmpfaenglich legt den leichten Gipfel fest (etwa 35 % der Mitte).
+     */
+    anteilWerber: 0.14,
+    starrheitMitte: 0.62,
+    starrheitStreuung: 0.18,
     maxNeueKeime: 32,
 
     /* Nahrung. Stadtteile holen über die Reife (Gärten) auf, Dörfer starten höher. */
@@ -132,8 +154,9 @@ globalThis.LERN = globalThis.LERN || {};
     p.saat = Math.max(1, Math.floor(Number(p.saat) || STANDARD.saat));
     p.schrittTage = Math.round(begrenz(p.schrittTage, 1, 28, 7));
     p.horizontWochen = Math.round(begrenz(p.horizontWochen, 20, 400, 170));
+    p.zielEbene = Math.round(begrenz(p.zielEbene, 1, 8, 4));
     p.wochenProAmtsjahr = Math.round(begrenz(p.wochenProAmtsjahr, 12, 52, 52));
-    p.keimGroesse = Math.round(begrenz(p.keimGroesse, 2, 3, 2));
+    p.keimGroesse = Math.round(begrenz(p.keimGroesse, 2, 5, 2));
     p.minWaehlerL1 = Math.round(begrenz(p.minWaehlerL1, 20, 80, 50));
     p.maxWaehlerL1 = Math.round(begrenz(p.maxWaehlerL1, p.minWaehlerL1 + 10, 400, 200));
     p.zielMenschen = Math.round(begrenz(p.zielMenschen, 60, 220, 150));
@@ -145,13 +168,13 @@ globalThis.LERN = globalThis.LERN || {};
     p.idealKinderFuerHoeher = Math.round(begrenz(p.idealKinderFuerHoeher, p.minKinderFuerHoeher, 11, 9));
     p.maxKinderFuerHoeher = Math.round(begrenz(p.maxKinderFuerHoeher, p.idealKinderFuerHoeher, 15, 11));
 
-    p.anteilSelbstlos = begrenz(p.anteilSelbstlos, 0.01, 0.2, 0.08);
-    p.anteilWidersacher = begrenz(p.anteilWidersacher, 0.01, 0.25, 0.07);
+    p.anteilSelbstlos = begrenz(p.anteilSelbstlos, 0, 0.3, 0.08);
+    p.anteilWidersacher = begrenz(p.anteilWidersacher, 0, 0.4, 0.07);
     if (p.anteilSelbstlos + p.anteilWidersacher > 0.9) {
       p.anteilWidersacher = Math.max(0.01, 0.9 - p.anteilSelbstlos);
     }
     p.anteilEmpfaenglich = begrenz(p.anteilEmpfaenglich, 0, 0.8, 0.4);
-    p.anteilLesekundig = begrenz(p.anteilLesekundig, 0.4, 1, 0.92);
+    p.anteilLesekundig = begrenz(p.anteilLesekundig, 0.2, 1, 0.92);
     p.anteilKinder = begrenz(p.anteilKinder, 0.05, 0.4, 0.18);
     p.bildungAnbieten = !!p.bildungAnbieten;
     p.bildungWochen = Math.round(begrenz(p.bildungWochen, 1, 30, 8));
@@ -174,21 +197,29 @@ globalThis.LERN = globalThis.LERN || {};
 
     p.waehrungName = String(p.waehrungName || "LERN-Währung").slice(0, 40);
     p.waehrungKuerzel = String(p.waehrungKuerzel || "E").slice(0, 8);
-    p.startguthaben = Math.round(begrenz(p.startguthaben, 0, 500, 80));
-    p.grundzuteilung = Math.round(begrenz(p.grundzuteilung, 0, 200, 20));
-    p.abschreibungMonat = begrenz(p.abschreibungMonat, 0, 0.1, 0.02);
-    p.erlaubtesMinus = Math.round(begrenz(p.erlaubtesMinus, 0, 200, 30));
+    p.startguthaben = Math.round(begrenz(p.startguthaben, 0, 500, 50));
+    p.grundzuteilung = Math.round(begrenz(p.grundzuteilung, 0, 200, 30));
+    p.abschreibungMonat = begrenz(p.abschreibungMonat, 0, 0.1, 0);
+    p.erlaubtesMinus = Math.round(begrenz(p.erlaubtesMinus, 0, 200, 50));
+    p.ratPasstAn = p.ratPasstAn !== false;
+    p.aussenMindestEbene = Math.round(begrenz(p.aussenMindestEbene, 0, 4, 4));
     p.anspruchLimit = Math.round(begrenz(p.anspruchLimit, 20, 2000, 250));
     p.wochenlohn = Math.round(begrenz(p.wochenlohn, 0, 200, 24));
     p.preis = Math.round(begrenz(p.preis, 1, 100, 8));
 
-    p.anfangsvorratTage = begrenz(p.anfangsvorratTage, 5, 120, 42);
+    p.anfangsvorratTage = begrenz(p.anfangsvorratTage, 0, 180, 34);
+    p.rationstage = begrenz(p.rationstage, 1, 30, 7);
+    p.ernteSchock = begrenz(p.ernteSchock, 0.5, 3, 1);
+    p.ausfallRate = begrenz(p.ausfallRate, 0, 4, 1);
+    p.krankheitsRate = begrenz(p.krankheitsRate, 0, 4, 1);
     p.beschlagnahme = !!p.beschlagnahme;
     p.beschlagnahmeUnterTage = begrenz(p.beschlagnahmeUnterTage, 3, 40, 14);
     p.haushaltBehaeltTage = begrenz(p.haushaltBehaeltTage, 0, 30, 7);
     p.entschaedigungJeRation = begrenz(p.entschaedigungJeRation, 0, 30, 4);
 
-    p.einladungstempo = begrenz(p.einladungstempo, 0.3, 2.5, 1);
+    p.anteilWerber = begrenz(p.anteilWerber, 0, 0.4, 0.14);
+    p.starrheitMitte = begrenz(p.starrheitMitte, 0, 1, 0.62);
+    p.starrheitStreuung = begrenz(p.starrheitStreuung, 0, 0.5, 0.18);
     p.minMenschenFuerAufstieg = Math.round(begrenz(p.minMenschenFuerAufstieg, 50, 200, 110));
     p.maxNeueKeime = Math.round(begrenz(p.maxNeueKeime, 1, 48, 32));
 
@@ -202,7 +233,29 @@ globalThis.LERN = globalThis.LERN || {};
     p.hungerWochenBisBruch = Math.round(begrenz(p.hungerWochenBisBruch, 3, 30, 8));
     p.kaperWochenBisBruch = Math.round(begrenz(p.kaperWochenBisBruch, 3, 40, 10));
     p.stillstandWochen = Math.round(begrenz(p.stillstandWochen, 8, 80, 28));
+    p.anpassungen = anpassungenAus(roh, p);
     return p;
+  }
+
+  /* Nur Felder, die der Aufruf wirklich gesetzt hat und die danach anders sind. */
+  function anpassungenAus(roh, p) {
+    const liste = [];
+    if (!roh) return liste;
+    Object.keys(roh).forEach(function (schluessel) {
+      if (roh[schluessel] === undefined || roh[schluessel] === "") return;
+      const verwendet = p[schluessel];
+      if (typeof verwendet === "number") {
+        const eingegeben = Number(roh[schluessel]);
+        if (!Number.isFinite(eingegeben)) return;
+        if (Math.abs(eingegeben - verwendet) > 0.0001) {
+          liste.push({ feld: schluessel, eingegeben: eingegeben, verwendet: verwendet });
+        }
+      } else if (typeof verwendet === "boolean") {
+        const eingegeben = !!roh[schluessel];
+        if (eingegeben !== verwendet) liste.push({ feld: schluessel, eingegeben: eingegeben, verwendet: verwendet });
+      }
+    });
+    return liste;
   }
 
   LERN.STANDARD = STANDARD;

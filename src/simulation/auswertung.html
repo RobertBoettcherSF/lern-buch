@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LERN-Auswertung</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <p class="kicker">Grenzen je Parameter</p>
+    <h1>Auswertung</h1>
+    <p class="lead">Die Frage der Belastbarkeit: wie widrig darf es werden, und das Netz erreicht L4 trotzdem? Die erste Tabelle nennt je Widrigkeit den härtesten Wert, bei dem noch mindestens 90 % und mindestens 50 % der Läufe die gewählte Zielebene schaffen, und darunter die härtesten Läufe, die es geschafft haben. Danach kommen die Kurven je Parameter. Erfolg heißt: die gewählte Zielebene ist erreicht. Die untere Schwelle schneidet 50 %, die Sättigung ist der Wert, ab dem die Woche bis zur Zielebene um höchstens 5 % besser wird.</p>
+  </header>
+  <label>Paket
+    <input id="datei" type="file" accept=".lernsim,application/gzip,application/json">
+  </label>
+  <label>Zielebene für die Schwellen
+    <select id="zielEbene">
+      <option value="1">L1</option>
+      <option value="2">L2</option>
+      <option value="3">L3</option>
+      <option value="4" selected>L4</option>
+      <option value="5">L5</option>
+      <option value="6">L6</option>
+    </select>
+  </label>
+  <p id="fehler" class="fehler" hidden></p>
+  <p id="kopf" class="hinweis"></p>
+  <div id="felder"></div>
+  <script>
+    "use strict";
+    var FELDER = [
+      "anfangsvorratTage", "anteilWidersacher", "anteilSelbstlos", "anteilLesekundig",
+      "startguthaben", "grundzuteilung", "abschreibungMonat", "erlaubtesMinus",
+      "gremium", "keimGroesse", "anteilWerber", "starrheitMitte", "starrheitStreuung", "ernteSchock", "ausfallRate", "krankheitsRate", "mitmachAnteil", "bildungAnbieten"
+    ];
+
+    function zeigeFehler(text) {
+      var box = document.getElementById("fehler");
+      box.hidden = !text;
+      box.textContent = text || "";
+    }
+
+    function schluessel(wert) {
+      if (typeof wert === "boolean") return wert ? "1" : "0";
+      if (typeof wert === "number" && Number.isFinite(wert)) {
+        if (Math.abs(wert - Math.round(wert)) < 1e-6) return String(Math.round(wert));
+        return String(Math.round(wert * 1000) / 1000);
+      }
+      return String(wert);
+    }
+
+    function zahlAus(text) {
+      if (text === "1" || text === "0") {
+        var alsZahl = Number(text);
+        if (text === "0" || text === "1") return alsZahl;
+      }
+      return Number(text);
+    }
+
+    function zielGewaehlt() {
+      return Number(document.getElementById("zielEbene").value) || 4;
+    }
+
+    function laufZiel(lauf) {
+      if (lauf.parameter && lauf.parameter.zielEbene != null) return Number(lauf.parameter.zielEbene);
+      if (lauf.kennzahlen && lauf.kennzahlen.zielEbene != null) return Number(lauf.kennzahlen.zielEbene);
+      return 4;
+    }
+
+    function erfolg(lauf) {
+      if (lauf.abgebrochen) return false;
+      var z = zielGewaehlt();
+      var name = "L" + z;
+      if (lauf.meilen && lauf.meilen[name]) return true;
+      var k = lauf.kennzahlen || {};
+      if (k["l" + z]) return true;
+      return !!(k.zielEbene === z && k.zielErreicht);
+    }
+
+    function wocheZiel(lauf) {
+      var z = zielGewaehlt();
+      var k = lauf.kennzahlen || {};
+      if (k["wocheL" + z] != null) return k["wocheL" + z];
+      if (lauf.meilen && lauf.meilen["L" + z]) return lauf.meilen["L" + z].woche;
+      if (k.zielEbene === z && k.wocheZiel != null) return k.wocheZiel;
+      return null;
+    }
+
+    function bins(laeufe, feld) {
+      var gruppen = {};
+      laeufe.forEach(function (lauf) {
+        if (!lauf.parameter || lauf.parameter[feld] === undefined) return;
+        var key = schluessel(lauf.parameter[feld]);
+        if (!gruppen[key]) gruppen[key] = [];
+        gruppen[key].push(lauf);
+      });
+      return Object.keys(gruppen).map(function (key) {
+        var liste = gruppen[key];
+        var sieg = liste.filter(erfolg).length;
+        var wochen = liste.map(wocheZiel).filter(function (w) { return w != null; }).sort(function (a, b) { return a - b; });
+        var median = wochen.length ? wochen[Math.floor((wochen.length - 1) / 2)] : null;
+        return { x: zahlAus(key), n: liste.length, quote: sieg / liste.length, woche: median };
+      }).filter(function (bin) { return Number.isFinite(bin.x); }).sort(function (a, b) { return a.x - b.x; });
+    }
+
+    function schwelle50(reihe) {
+      for (var i = 1; i < reihe.length; i++) {
+        var vorher = reihe[i - 1].quote;
+        var jetzt = reihe[i].quote;
+        if ((vorher < 0.5 && jetzt >= 0.5) || (vorher >= 0.5 && jetzt < 0.5)) {
+          var delta = jetzt - vorher;
+          var anteil = delta === 0 ? 0 : (0.5 - vorher) / delta;
+          return reihe[i - 1].x + anteil * (reihe[i].x - reihe[i - 1].x);
+        }
+      }
+      if (reihe.length && reihe[0].quote >= 0.5) return reihe[0].x;
+      return null;
+    }
+
+    function saettigung(reihe) {
+      var nutzbar = reihe.filter(function (bin) { return bin.woche != null && bin.n > 0; });
+      if (nutzbar.length < 2) return null;
+      var aufwaertsBesser = nutzbar[nutzbar.length - 1].woche <= nutzbar[0].woche;
+      var folge = aufwaertsBesser ? nutzbar : nutzbar.slice().reverse();
+      for (var i = 1; i < folge.length; i++) {
+        var vorher = folge[i - 1].woche;
+        var jetzt = folge[i].woche;
+        if (!vorher) continue;
+        var gewinn = (vorher - jetzt) / vorher;
+        if (gewinn <= 0.05) return folge[i].x;
+      }
+      return null;
+    }
+
+    function zeichne(canvas, reihe, wert, farbe, ymax) {
+      var dpr = window.devicePixelRatio || 1;
+      var w = canvas.clientWidth || 640;
+      var h = 160;
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+      canvas.style.height = h + "px";
+      var ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = "#f7f3ea";
+      ctx.fillRect(0, 0, w, h);
+      if (reihe.length < 2) return;
+      var xmin = reihe[0].x;
+      var xmax = reihe[reihe.length - 1].x;
+      if (xmax === xmin) xmax = xmin + 1;
+      var max = ymax || 1;
+      function xVon(x) { return 36 + ((w - 48) * (x - xmin)) / (xmax - xmin); }
+      function yVon(y) { return 12 + (h - 32) * (1 - y / max); }
+      ctx.strokeStyle = "#e3dac8";
+      ctx.beginPath();
+      ctx.moveTo(36, yVon(0));
+      ctx.lineTo(w - 12, yVon(0));
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.strokeStyle = farbe;
+      ctx.lineWidth = 2;
+      reihe.forEach(function (bin, i) {
+        var x = xVon(bin.x);
+        var y = yVon(bin[wert] || 0);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      ctx.fillStyle = "#5e584e";
+      ctx.font = "11px Palatino, Georgia, serif";
+      ctx.fillText(String(xmin), 36, h - 6);
+      ctx.fillText(String(xmax), w - 36, h - 6);
+    }
+
+    var BELASTUNG = [
+      { feld: "anfangsvorratTage", hart: "niedrig", name: "Anfangsvorrat (Tage)" },
+      { feld: "anteilWidersacher", hart: "hoch", name: "Anteil Widersacher" },
+      { feld: "anteilLesekundig", hart: "niedrig", name: "Lesekundige" },
+      { feld: "ausfallRate", hart: "hoch", name: "Ausfall und Plünderung" },
+      { feld: "ernteSchock", hart: "hoch", name: "Schwere der Ausfälle" },
+      { feld: "krankheitsRate", hart: "hoch", name: "Krankheit" },
+      { feld: "anteilEmpfaenglich", hart: "niedrig", name: "Empfängliche" },
+      { feld: "starrheitMitte", hart: "hoch", name: "Starrheit" },
+      { feld: "keimGroesse", hart: "niedrig", name: "Keimgröße" }
+    ];
+
+    function reineLaeufe(laeufe, feld) {
+      return laeufe.filter(function (lauf) {
+        var plan = lauf.plan || {};
+        if (plan.feld === feld && (plan.art === "sweep" || plan.art === "grenze")) return true;
+        if (feld === "keimGroesse" && plan.art === "keim-paar") return true;
+        return false;
+      });
+    }
+
+    function haerteste(reihe, hart, schwelle) {
+      var kandidaten = reihe.filter(function (bin) { return bin.n > 0 && bin.quote + 1e-9 >= schwelle; });
+      if (!kandidaten.length) return null;
+      kandidaten.sort(function (a, b) { return a.x - b.x; });
+      return hart === "hoch" ? kandidaten[kandidaten.length - 1] : kandidaten[0];
+    }
+
+    function zelleGrenze(bin) {
+      if (!bin) return "—";
+      return bin.x + " (" + bin.n + " Läufe, " + Math.round(bin.quote * 100) + " %)";
+    }
+
+    function rangHart(wert, werte, hart) {
+      if (!werte.length || typeof wert !== "number") return 0;
+      var kleiner = 0;
+      var gleich = 0;
+      werte.forEach(function (v) {
+        if (v < wert) kleiner += 1;
+        else if (v === wert) gleich += 1;
+      });
+      var anteil = (kleiner + gleich * 0.5) / werte.length;
+      return hart === "hoch" ? anteil : 1 - anteil;
+    }
+
+    function belastbarkeit(laeufe) {
+      var abschnitt = document.createElement("section");
+      abschnitt.className = "diagramm";
+      var ebene = zielGewaehlt();
+      var zeilen = BELASTUNG.map(function (spec) {
+        var rein = reineLaeufe(laeufe, spec.feld);
+        var quelle = rein.length >= 4 ? rein : laeufe;
+        var reihe = bins(quelle, spec.feld);
+        var note = rein.length >= 4 ? "Einzelprobe" : (reihe.length ? "alle Läufe, gemischt" : "keine Werte");
+        return "<tr><td>" + spec.name + "</td><td>" + (spec.hart === "hoch" ? "höher ist härter" : "niedriger ist härter") +
+          "</td><td>" + zelleGrenze(haerteste(reihe, spec.hart, 0.9)) + "</td><td>" +
+          zelleGrenze(haerteste(reihe, spec.hart, 0.5)) + "</td><td>" + note + "</td></tr>";
+      }).join("");
+      var erfolge = laeufe.filter(erfolg);
+      var werteJeFeld = {};
+      BELASTUNG.forEach(function (spec) {
+        werteJeFeld[spec.feld] = laeufe.map(function (lauf) {
+          return lauf.parameter ? lauf.parameter[spec.feld] : undefined;
+        }).filter(function (v) { return typeof v === "number"; });
+      });
+      var gerankt = erfolge.map(function (lauf) {
+        var haerte = 0;
+        BELASTUNG.forEach(function (spec) {
+          var wert = lauf.parameter ? lauf.parameter[spec.feld] : undefined;
+          haerte += rangHart(typeof wert === "number" ? wert : NaN, werteJeFeld[spec.feld], spec.hart);
+        });
+        return { lauf: lauf, haerte: haerte };
+      }).sort(function (a, b) { return b.haerte - a.haerte; }).slice(0, 8);
+      var hartZeilen = gerankt.map(function (eintrag) {
+        var p = eintrag.lauf.parameter || {};
+        var woche = wocheZiel(eintrag.lauf);
+        var zellen = BELASTUNG.map(function (spec) {
+          var wert = p[spec.feld];
+          return "<td>" + (wert == null ? "—" : wert) + "</td>";
+        }).join("");
+        return "<tr><td>" + (eintrag.lauf.saat != null ? eintrag.lauf.saat : "—") + "</td><td>" +
+          (woche == null ? "—" : woche) + "</td><td>" + eintrag.haerte.toFixed(2) + "</td>" + zellen + "</tr>";
+      }).join("");
+      var kopfHart = BELASTUNG.map(function (spec) { return "<th>" + spec.name + "</th>"; }).join("");
+      abschnitt.innerHTML = "<h2>Belastbarkeit bis L" + ebene + "</h2>" +
+        "<p class=\"hinweis\">Wie hart darf eine Widrigkeit werden, bevor L" + ebene + " reißt? Gezählt werden abgeschlossene Läufe mit dieser Zielebene. 90 % und 50 % sind der härteste Wert, dessen Erfolgsquote die Schwelle noch hält. Einzelprobe heißt: nur Sweeps und Grenzläufe, die genau diese Widrigkeit verstellen. Sonst sind die anderen Parameter mitgemischt.</p>" +
+        "<table><thead><tr><th>Widrigkeit</th><th>Harte Richtung</th><th>noch ≥ 90 %</th><th>noch ≥ 50 %</th><th>Grundlage</th></tr></thead><tbody>" +
+        zeilen + "</tbody></table>" +
+        "<h2>Härteste Läufe, die L" + ebene + " trotzdem erreichen</h2>" +
+        "<p class=\"hinweis\">Härte ist die Summe der Ränge über die Widrigkeiten: 0 ist mild, 1 ist das Härteste in dieser Datei. Oben stehen die Erfolge, die auf möglichst vielen Achsen weit in die harte Richtung reichen.</p>" +
+        (gerankt.length
+          ? "<table><thead><tr><th>Saat</th><th>Woche</th><th>Härte</th>" + kopfHart + "</tr></thead><tbody>" + hartZeilen + "</tbody></table>"
+          : "<p class=\"hinweis\">Kein Lauf in dieser Auswahl hat L" + ebene + " erreicht.</p>");
+      return abschnitt;
+    }
+
+    function mittel(liste) {
+      if (!liste.length) return null;
+      var summe = 0;
+      liste.forEach(function (n) { summe += n; });
+      return summe / liste.length;
+    }
+
+    function keimVergleich(laeufe) {
+      var paare = laeufe.filter(function (lauf) { return lauf.plan && lauf.plan.art === "keim-paar"; });
+      var abschnitt = document.createElement("section");
+      abschnitt.className = "diagramm";
+      if (!paare.length) {
+        abschnitt.innerHTML = "<h2>Keim: 2 mit W4 oder Tribunal mit 3?</h2><p class=\"hinweis\">In dieser Datei sind keine gepaarten Keim-Läufe. Auto spielt sie als Viererblock mit derselben Saat.</p>";
+        return abschnitt;
+      }
+      var nachGroesse = {};
+      paare.forEach(function (lauf) {
+        var g = lauf.plan.wert;
+        if (!nachGroesse[g]) nachGroesse[g] = [];
+        nachGroesse[g].push(lauf);
+      });
+      var zeilen = Object.keys(nachGroesse).sort(function (a, b) { return Number(a) - Number(b); }).map(function (g) {
+        var liste = nachGroesse[g];
+        var sieg = liste.filter(erfolg).length;
+        var l1 = liste.map(function (lauf) { return lauf.kennzahlen && lauf.kennzahlen.wocheL1; }).filter(function (w) { return w != null; });
+        var l3 = liste.map(wocheZiel).filter(function (w) { return w != null; });
+        var patts = liste.map(function (lauf) { return (lauf.konflikt && lauf.konflikt.patts) || 0; });
+        var gegen = liste.map(function (lauf) { return (lauf.konflikt && lauf.konflikt.d4Gegen) || 0; });
+        var folge = liste.map(function (lauf) { return (lauf.konflikt && lauf.konflikt.d4FolgteKonflikt) || 0; });
+        var konflikte = liste.map(function (lauf) {
+          return lauf.reihe ? lauf.reihe.reduce(function (s, p) { return s + (p.k || 0); }, 0) : 0;
+        });
+        var frueh = liste.filter(function (lauf) {
+          var k = lauf.kennzahlen || {};
+          return !k.l1 && lauf.ausgang && lauf.ausgang.ergebnis !== "erfolg";
+        }).length;
+        var summeGegen = gegen.reduce(function (s, n) { return s + n; }, 0);
+        var summeFolge = folge.reduce(function (s, n) { return s + n; }, 0);
+        return "<tr><td>" + g + "</td><td>" + liste.length + "</td><td>" + Math.round(100 * sieg / liste.length) + " %</td><td>" +
+          (mittel(l1) == null ? "—" : mittel(l1).toFixed(1)) + "</td><td>" + (mittel(l3) == null ? "—" : mittel(l3).toFixed(1)) +
+          "</td><td>" + mittel(patts).toFixed(1) + "</td><td>" + mittel(gegen).toFixed(1) + "</td><td>" + mittel(konflikte).toFixed(0) +
+          "</td><td>" + frueh + "</td><td>" + (summeGegen ? Math.round(100 * summeFolge / summeGegen) + " %" : "—") + "</td></tr>";
+      }).join("");
+      abschnitt.innerHTML = "<h2>Keim: zwei mit W4 oder Tribunal mit drei?</h2>" +
+        "<p class=\"hinweis\">Gepaarte Läufe teilen Saat und alle Parameter außer der Keimgröße (2, 3, 4, 5). Annahme: Ein W4 entscheidet den Gleichstand, wer unterliegt ist acht Wochen unzufriedener und hat in der Frist eine um 12 Prozentpunkte höhere Konfliktchance. „W4 folgte Konflikt“ ist der Anteil dieser Niederlagen, auf die in der Frist wirklich ein Konflikt folgt. Ein ungerader Keim vermeidet den Würfel, solange niemand fehlt.</p>" +
+        "<table><thead><tr><th>Keim</th><th>Läufe</th><th>Erfolg</th><th>Woche L1</th><th>Woche bis Ziel</th><th>Patts</th><th>W4 gegen Personen</th><th>Konflikte</th><th>Früher Abbruch ohne L1</th><th>W4 folgte Konflikt</th></tr></thead><tbody>" +
+        zeilen + "</tbody></table>";
+      return abschnitt;
+    }
+
+    function karte(feld, reihe) {
+      var grenze = schwelle50(reihe);
+      var satt = saettigung(reihe);
+      var abschnitt = document.createElement("section");
+      abschnitt.className = "diagramm";
+      abschnitt.innerHTML = "<h2>" + feld + "</h2>" +
+        "<p class=\"hinweis\">Untere Schwelle (50 % Erfolg): " + (grenze == null ? "nicht bestimmt" : grenze.toFixed(3)) +
+        ". Sättigung (Woche bis L" + zielGewaehlt() + " verbessert sich nicht mehr um mehr als 5 %): " +
+        (satt == null ? "nicht bestimmt" : satt.toFixed(3)) + ".</p>" +
+        "<p class=\"hinweis\">Erfolgsquote</p><canvas></canvas><p class=\"hinweis\">Woche bis L" + zielGewaehlt() + "</p><canvas></canvas>";
+      var flaechen = abschnitt.querySelectorAll("canvas");
+      document.getElementById("felder").appendChild(abschnitt);
+      var wochenMax = 1;
+      reihe.forEach(function (bin) { if (bin.woche != null) wochenMax = Math.max(wochenMax, bin.woche); });
+      zeichne(flaechen[0], reihe, "quote", "#143e42", 1);
+      zeichne(flaechen[1], reihe, "woche", "#8d3a2a", wochenMax);
+    }
+
+    var paketCache = null;
+
+    function zeichnePaket() {
+      if (!paketCache) return;
+      var ziel = zielGewaehlt();
+      var alle = paketCache.laeufe || [];
+      var fertig = alle.filter(function (lauf) { return !lauf.abgebrochen; });
+      var passend = fertig.filter(function (lauf) { return laufZiel(lauf) === ziel; });
+      var ueberDeckel = passend.filter(function (lauf) { return lauf.deckel && lauf.deckel.reicht === false; }).length;
+      var kopf = passend.length + " Läufe mit Zielebene L" + ziel + " von " + alle.length +
+        " (Format " + paketCache.version + "). Abgebrochene Läufe und andere Zielebenen zählen nicht in die Schwellen. Erfolg heißt: L" + ziel + " ist erreicht.";
+      if (ueberDeckel) {
+        kopf += " " + ueberDeckel + " dieser Läufe liegen über dem Bevölkerungsdeckel und können L" + ziel + " nicht erreichen.";
+      }
+      document.getElementById("kopf").textContent = kopf;
+      var box = document.getElementById("felder");
+      box.innerHTML = "";
+      box.appendChild(belastbarkeit(passend));
+      box.appendChild(keimVergleich(passend));
+      FELDER.forEach(function (feld) {
+        if (feld === "zielEbene") return;
+        var reihe = bins(passend, feld);
+        if (reihe.length) karte(feld, reihe);
+      });
+    }
+
+    async function oeffnen(puffer) {
+      var text;
+      try {
+        var strom = new Blob([puffer]).stream().pipeThrough(new DecompressionStream("gzip"));
+        text = await new Response(strom).text();
+      } catch (err) {
+        text = new TextDecoder().decode(puffer);
+      }
+      var paket = JSON.parse(text);
+      if (!paket || paket.format !== "lernsim") throw new Error("Kein lernsim-Paket.");
+      paketCache = paket;
+      var haeufig = {};
+      (paket.laeufe || []).forEach(function (lauf) {
+        var z = laufZiel(lauf);
+        haeufig[z] = (haeufig[z] || 0) + 1;
+      });
+      var beste = 4;
+      var besteN = -1;
+      Object.keys(haeufig).forEach(function (key) {
+        if (haeufig[key] > besteN) {
+          besteN = haeufig[key];
+          beste = Number(key);
+        }
+      });
+      document.getElementById("zielEbene").value = String(beste);
+      zeichnePaket();
+    }
+
+    document.getElementById("zielEbene").addEventListener("change", zeichnePaket);
+
+    document.getElementById("datei").addEventListener("change", function () {
+      var datei = this.files && this.files[0];
+      if (!datei) return;
+      zeigeFehler("");
+      datei.arrayBuffer().then(oeffnen).catch(function (err) {
+        zeigeFehler(err && err.message ? err.message : "Die Datei ließ sich nicht lesen.");
+      });
+    });
+  </script>
+</body>
+</html>

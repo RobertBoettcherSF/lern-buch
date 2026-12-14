@@ -7,21 +7,27 @@
 
   const $ = function (id) { return document.getElementById(id); };
   const FELDER = [
-    "saat", "horizontWochen", "keimGroesse", "zielMenschen", "maxWaehlerL1", "gremium",
+    "saat", "horizontWochen", "zielEbene", "keimGroesse", "zielMenschen", "maxWaehlerL1", "gremium",
     "anteilSelbstlos", "anteilWidersacher", "anteilLesekundig", "mitmachAnteil",
-    "waehrungName", "waehrungKuerzel", "einladungstempo", "anfangsvorratTage",
-    "startguthaben", "grundzuteilung", "abschreibungMonat", "erlaubtesMinus",
-    "wochenlohn", "preis", "entschaedigungJeRation", "anteilEmpfaenglich",
+    "waehrungName", "waehrungKuerzel", "anteilWerber", "starrheitMitte", "anfangsvorratTage",
+    "ausfallRate", "krankheitsRate",
+    "startguthaben", "grundzuteilung", "abschreibungMonat", "erlaubtesMinus", "aussenMindestEbene",
+    "wochenlohn", "preis", "entschaedigungJeRation", "anteilEmpfaenglich", "starrheitStreuung",
     "bildungWochen", "dorfSiebenUnter", "ersatzleute", "minMenschenFuerAufstieg",
     "minKinderFuerHoeher", "idealKinderFuerHoeher"
   ];
-  const HACKEN = ["bildungAnbieten", "beschlagnahme"];
+  const HACKEN = ["bildungAnbieten", "beschlagnahme", "ratPasstAn"];
 
   let daten = null;
   let sim = null;
   let timer = null;
   let folge = true;
   let filter = "alle";
+  let autoAktiv = false;
+  let autoTimer = null;
+  let autoLaeufe = [];
+  let autoIndex = 0;
+  let keimPaarSaat = null;
 
   function fehler(text) {
     const box = $("fehler");
@@ -69,7 +75,7 @@
   function kacheln(punkt) {
     const p = punkt || { mitglieder: 0, waehler: 0, ebenen: {}, umlauf: 0, hunger: 0, vorratTage: 0, konflikte: 0 };
     const ebenen = p.ebenen || {};
-    const kuerzel = sim ? sim.parameter.waehrungKuerzel : "LW";
+    const kuerzel = sim ? sim.parameter.waehrungKuerzel : "E";
     const zellen = [
       [zahl(p.mitglieder), "Mitglieder"],
       [zahl(p.waehler), "Wahlberechtigte"],
@@ -78,6 +84,8 @@
       [zahl(ebenen.l2 || 0), "L2"],
       [zahl(ebenen.l3 || 0), "L3"],
       [zahl(ebenen.l4 || 0), "L4"],
+      [zahl(ebenen.l5 || 0), "L5"],
+      [zahl(ebenen.l6 || 0), "L6"],
       [zahl(p.umlauf) + " " + kuerzel, "im Umlauf"],
       [(Number(p.hunger) || 0).toFixed(1), "Hunger"],
       [(Number(p.vorratTage) || 0).toFixed(1), "Vorratstage"],
@@ -99,7 +107,9 @@
         { pfad: "ebenen.l1", farbe: "#143e42" },
         { pfad: "ebenen.l2", farbe: "#2f6b45" },
         { pfad: "ebenen.l3", farbe: "#c47b2b" },
-        { pfad: "ebenen.l4", farbe: "#8d3a2a" }
+        { pfad: "ebenen.l4", farbe: "#8d3a2a" },
+        { pfad: "ebenen.l5", farbe: "#6b3f86" },
+        { pfad: "ebenen.l6", farbe: "#243056" }
       ],
       marker: marker
     });
@@ -154,13 +164,21 @@
     log();
   }
 
+  function autoBeschriftung() {
+    const knopf = $("auto");
+    knopf.textContent = autoAktiv ? "Auto ■ (" + autoLaeufe.length + " Läufe)" : "Auto";
+    knopf.classList.toggle("laeuft", autoAktiv);
+  }
+
   function knoepfe() {
     const laeuft = !!timer;
     const da = !!sim;
-    $("schritt").disabled = !da || laeuft || (sim && sim.fertig);
-    $("lauf").disabled = !da || (sim && sim.fertig);
+    $("start").disabled = !daten || autoAktiv;
+    $("schritt").disabled = autoAktiv || !da || laeuft || (sim && sim.fertig);
+    $("lauf").disabled = autoAktiv || !da || (sim && sim.fertig);
     $("lauf").textContent = laeuft ? "Pause" : "Lauf";
     $("bericht").disabled = !da;
+    autoBeschriftung();
   }
 
   function pause() {
@@ -173,6 +191,7 @@
   }
 
   function starte() {
+    if (autoAktiv) return;
     if (!daten) {
       fehler("Die Gebietsdaten sind noch nicht geladen.");
       return;
@@ -182,6 +201,18 @@
     try {
       const parameter = liesFormular();
       sim = LERN.erstelleSimulation(daten, parameter);
+      schreibeFormular(sim.parameter);
+      const hinweise = [];
+      if (sim.anpassungen && sim.anpassungen.length) {
+        hinweise.push("Begrenzt: " + sim.anpassungen.map(function (eintrag) {
+          return eintrag.feld + " " + eintrag.eingegeben + " → " + eintrag.verwendet;
+        }).join("; "));
+      }
+      if (sim.deckel && !sim.deckel.reicht) {
+        hinweise.push("L" + sim.deckel.zielEbene + " liegt über dem Bevölkerungsdeckel (" +
+          sim.deckel.pool + " bereit, etwa " + sim.deckel.bedarf + " nötig). Diese Ebene wird nicht erreicht.");
+      }
+      if (hinweise.length) fehler(hinweise.join(" "));
       folge = true;
       $("saatAnzeige").textContent = "Saat " + sim.saat;
       zeichneAlles();
@@ -192,7 +223,7 @@
   }
 
   function eineWoche() {
-    if (!sim || sim.fertig) return;
+    if (autoAktiv || !sim || sim.fertig) return;
     sim.schritt();
     folge = true;
     zeichneAlles();
@@ -221,7 +252,7 @@
   }
 
   function laufUmschalten() {
-    if (!sim) return;
+    if (autoAktiv || !sim) return;
     if (timer) {
       pause();
       return;
@@ -243,6 +274,27 @@
     setTimeout(function () { URL.revokeObjectURL(link.href); }, 1500);
   }
 
+  function aktualisiereZielHinweis() {
+    const el = $("zielHinweis");
+    if (!el) return;
+    if (!daten || typeof LERN.bevoelkerungsdeckel !== "function") {
+      el.textContent = "";
+      el.classList.remove("warn");
+      return;
+    }
+    const p = liesFormular();
+    const deckel = LERN.bevoelkerungsdeckel(daten, p);
+    const ziel = p.zielEbene || 4;
+    const bedarf = LERN.bedarfEbene(ziel, p);
+    const reicht = deckel.pool + (p.keimGroesse || 0) >= bedarf;
+    el.classList.toggle("warn", !reicht);
+    const basis = "Bereit im Gebiet: " + deckel.pool + " von " + deckel.einwohner +
+      " Menschen. L" + ziel + " braucht ungefähr " + bedarf + ".";
+    el.textContent = reicht
+      ? basis + " Das liegt unter dem Deckel."
+      : basis + " Das liegt über dem Deckel. L" + ziel + " wird mit diesem Gebiet nicht erreicht.";
+  }
+
   function datenSetzen(json, name) {
     const pruefung = LERN.pruefeDaten(json);
     if (pruefung.length) {
@@ -253,7 +305,8 @@
     fehler("");
     $("datenStatus").textContent = "Geladen: " + (json.titel || name) + ". Orte: " +
       json.gebiete.reduce(function (summe, gebiet) { return summe + (gebiet.orte || []).length; }, 0) + ".";
-    $("start").disabled = false;
+    knoepfe();
+    aktualisiereZielHinweis();
   }
 
   function ladeStandard() {
@@ -268,12 +321,135 @@
       });
   }
 
+  function neueZufallsSaat() {
+    const puffer = new Uint32Array(1);
+    crypto.getRandomValues(puffer);
+    const zahl = puffer[0] % 90000000;
+    return zahl < 1 ? 1 : zahl;
+  }
+
+  function dateiLaden(blob, name) {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = name;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function () { URL.revokeObjectURL(link.href); }, 1500);
+  }
+
+  function neuerAutoLauf() {
+    if (!autoAktiv || !daten) return;
+    const slot = autoIndex % 6;
+    let saat = neueZufallsSaat();
+    if (slot === 2) keimPaarSaat = saat;
+    else if (slot > 2) saat = keimPaarSaat || saat;
+    const plan = LERN.planLauf(autoIndex, saat, liesFormular(), autoLaeufe);
+    autoIndex += 1;
+    sim = LERN.erstelleSimulation(daten, plan.parameter);
+    sim.plan = plan.plan;
+    sim._autoGesammelt = false;
+    folge = true;
+    fehler("");
+    zeichneAlles();
+    knoepfe();
+    autoSchritt();
+  }
+
+  function autoSchritt() {
+    if (!autoAktiv || !sim) return;
+    const beginn = performance.now();
+    let schritte = 0;
+    while (!sim.fertig && autoAktiv && schritte < 2 && performance.now() - beginn < 32) {
+      sim.schritt();
+      schritte += 1;
+    }
+    folge = true;
+    zeichneAlles();
+    if (!autoAktiv) return;
+    if (sim.fertig) {
+      autoLaeufe.push(LERN.laufKompakt(sim));
+      sim._autoGesammelt = true;
+      autoBeschriftung();
+      autoTimer = setTimeout(neuerAutoLauf, 16);
+      return;
+    }
+    autoTimer = setTimeout(autoSchritt, 16);
+  }
+
+  async function autoSpeichern() {
+    const name = "lern-auto-" + autoLaeufe.length + ".lernsim";
+    const objekt = LERN.paketObjekt(autoLaeufe);
+    let handle = null;
+    if (typeof window.showSaveFilePicker === "function") {
+      try {
+        handle = await window.showSaveFilePicker({
+          suggestedName: name,
+          types: [{
+            description: "LERN-Simulationspaket",
+            accept: { "application/gzip": [".lernsim"] }
+          }]
+        });
+      } catch (err) {
+        if (err && err.name === "AbortError") {
+          fehler("Der Speicherdialog wurde abgebrochen. Die Datei wird stattdessen heruntergeladen.");
+        }
+      }
+    }
+    let blob;
+    try {
+      blob = await LERN.paketBlob(objekt);
+    } catch (err) {
+      blob = new Blob([JSON.stringify(objekt)], { type: "application/json" });
+    }
+    if (handle) {
+      const schreiber = await handle.createWritable();
+      await schreiber.write(blob);
+      await schreiber.close();
+      return;
+    }
+    dateiLaden(blob, name);
+  }
+
+  function autoUmschalten() {
+    if (!daten) {
+      fehler("Die Gebietsdaten sind noch nicht geladen.");
+      return;
+    }
+    if (autoAktiv) {
+      autoAktiv = false;
+      if (autoTimer) {
+        clearTimeout(autoTimer);
+        autoTimer = null;
+      }
+      if (sim && !sim._autoGesammelt) {
+        autoLaeufe.push(LERN.laufKompakt(sim));
+        sim._autoGesammelt = true;
+      }
+      knoepfe();
+      autoSpeichern();
+      return;
+    }
+    pause();
+    autoAktiv = true;
+    autoLaeufe = [];
+    autoIndex = 0;
+    fehler("");
+    knoepfe();
+    neuerAutoLauf();
+  }
+
   $("start").addEventListener("click", starte);
   $("schritt").addEventListener("click", eineWoche);
   $("lauf").addEventListener("click", laufUmschalten);
   $("bericht").addEventListener("click", berichtLaden);
+  $("auto").addEventListener("click", autoUmschalten);
   $("neueSaat").addEventListener("click", function () {
     $("saat").value = String(10000 + (Date.now() % 90000000));
+  });
+  ["zielEbene", "mitmachAnteil", "zielMenschen"].forEach(function (id) {
+    $(id).addEventListener("change", aktualisiereZielHinweis);
+    $(id).addEventListener("input", aktualisiereZielHinweis);
   });
   $("zeit").addEventListener("input", function () {
     if (!sim) return;

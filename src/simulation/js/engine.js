@@ -28,7 +28,13 @@ globalThis.LERN = globalThis.LERN || {};
 
   function erstelleSimulation(daten, rohParameter) {
     const parameter = LERN.normalisiere(rohParameter || {});
+    const anpassungen = parameter.anpassungen || [];
+    delete parameter.anpassungen;
+    const deckelBasis = LERN.bevoelkerungsdeckel(daten, parameter);
+    const bedarfZiel = LERN.bedarfEbene(parameter.zielEbene, parameter);
     const rng = LERN.zufall(parameter.saat);
+    /* Eine Saat, ein Klima: Einladungen und neue Keime bleiben den ganzen Lauf schneller oder langsamer. */
+    const klima = Math.round((0.68 + rng.next() * 0.64) * 100) / 100;
     const welt = LERN.baueWelt(daten, parameter);
     const personen = [null];
     const haushalte = [null];
@@ -38,6 +44,7 @@ globalThis.LERN = globalThis.LERN || {};
     const sim = {
       parameter: parameter,
       saat: parameter.saat,
+      witterung: klima,
       woche: 0,
       tag: 0,
       fertig: false,
@@ -46,6 +53,14 @@ globalThis.LERN = globalThis.LERN || {};
       weltHinweis: welt.hinweis,
       startOrt: welt.orte[welt.keim.ortId] ? welt.orte[welt.keim.ortId].name : "",
       startStrasse: welt.keim.strassenName,
+      anpassungen: anpassungen,
+      deckel: {
+        einwohner: deckelBasis.einwohner,
+        pool: deckelBasis.pool,
+        bedarf: bedarfZiel,
+        zielEbene: parameter.zielEbene,
+        reicht: deckelBasis.pool + parameter.keimGroesse >= bedarfZiel
+      },
       umlauf: 0,
       schoepfung: 0,
       konflikteWoche: 0,
@@ -54,10 +69,12 @@ globalThis.LERN = globalThis.LERN || {};
       mitgliederCache: 0,
       reihe: [],
       ereignisse: [],
-      meilen: { L1: null, L2: null, L3: null, L4: null },
+      meilen: { L1: null, L2: null, L3: null, L4: null, L5: null, L6: null, L7: null, L8: null },
       ausgang: { ergebnis: "laeuft", grund: "", woche: 0, tag: 0, hoechsteEbene: 0 },
       zaehler: {
         patts: 0,
+        d4Gegen: 0,
+        d4FolgteKonflikt: 0,
         warnungen: 0,
         auschluesse: 0,
         exile: 0,
@@ -76,23 +93,29 @@ globalThis.LERN = globalThis.LERN || {};
         waehrungsversuche: 0,
         selbstbuchungVerhindert: 0,
         zweiteNummerVerhindert: 0,
-        kennungErschoepftWoche: 0,
+        hungerAbgaenge: 0,
+        besuche: 0,
+        absagen: 0,
       },
     };
+
+    const geld = LERN.erstelleWaehrung(sim, parameter, function (text) {
+      protokoll("versorgung", text, true);
+    });
+    sim.waehrungModell = geld.modell;
 
     const vergebeneKennungen = {};
     let kennungZaehler = 0;
     const ALPHA = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
-    /* Kapitel 7.5: Kennung-Laufnummer-Prüfziffer. 001–019 sind Gemeinschaftskonten. */
+    /* Kapitel 7.5: immer drei Buchstaben (26³ = 17576), dann Laufnummer und Prüfziffer. */
     function kennungAusIndex(index) {
-      if (index < 676) return ALPHA.charAt(Math.floor(index / 26)) + ALPHA.charAt(index % 26);
-      const rest = index - 676;
-      return ALPHA.charAt(Math.floor(rest / 676) % 26) + ALPHA.charAt(Math.floor(rest / 26) % 26) + ALPHA.charAt(rest % 26);
+      const n = index % 17576;
+      return ALPHA.charAt(Math.floor(n / 676)) + ALPHA.charAt(Math.floor(n / 26) % 26) + ALPHA.charAt(n % 26);
     }
 
     function neueKennung(bevorzugt) {
-      if (bevorzugt && !vergebeneKennungen[bevorzugt]) {
+      if (bevorzugt && bevorzugt.length === 3 && !vergebeneKennungen[bevorzugt]) {
         vergebeneKennungen[bevorzugt] = true;
         return bevorzugt;
       }
@@ -100,13 +123,13 @@ globalThis.LERN = globalThis.LERN || {};
       do {
         kennung = kennungAusIndex(kennungZaehler);
         kennungZaehler += 1;
-        if (kennung.length > 2 && !sim.zaehler.kennungErschoepftWoche) {
-          sim.zaehler.kennungErschoepftWoche = sim.woche || 0;
-          protokoll("system", "Zweistellige Kennungen reichen nicht (26×26 = 676). Neue L1 bekommen eine dreistellige Kennung.", true);
-        }
       } while (vergebeneKennungen[kennung]);
       vergebeneKennungen[kennung] = true;
       return kennung;
+    }
+
+    function zahlSicher(n) {
+      return typeof n === "number" && Number.isFinite(n) ? n : 0;
     }
 
     function formatiereNummer(kennung, lauf) {
@@ -145,28 +168,13 @@ globalThis.LERN = globalThis.LERN || {};
       return !!(p && p.konto && !p.gesperrt && p.sanktion < 2 && p.lernId);
     }
 
-    /* grund "start" und "entschaedigung" zählen nicht auf das Ausgabe-Limit. Kapitel 8.5–8.6. */
+    /* Buchungen laufen nur über das Währungsmodell. Siehe js/waehrung.js. */
     function gutschreiben(p, betrag, grund) {
-      if (!zugang(p) || !(betrag > 0)) return false;
-      let menge = betrag;
-      if (grund !== "start" && grund !== "entschaedigung") {
-        const rest = Math.max(0, parameter.anspruchLimit - (p.anspruch || 0));
-        menge = Math.min(menge, rest);
-        if (menge <= 0) return false;
-        p.anspruch = (p.anspruch || 0) + menge;
-      }
-      p.guthaben += menge;
-      sim.umlauf += menge;
-      sim.schoepfung += menge;
-      return true;
+      return geld.gutschreiben(p, betrag, grund, zugang);
     }
 
     function vernichtenBetrag(p, betrag) {
-      const weg = Math.min(p.guthaben, betrag);
-      if (weg <= 0) return 0;
-      p.guthaben -= weg;
-      sim.umlauf -= weg;
-      return weg;
+      return geld.vernichten(p, betrag);
     }
 
     function zieheArt() {
@@ -211,6 +219,7 @@ globalThis.LERN = globalThis.LERN || {};
         art: art,
         typ: 0,
         empfaenglich: false,
+        starrheit: 0,
         lesekundig: vor.lesekundig != null ? !!vor.lesekundig : (alter < 15 ? alter >= 10 : rng.next() < parameter.anteilLesekundig),
         faehigkeit: vor.faehigkeit || "",
         ortId: ortId,
@@ -232,6 +241,7 @@ globalThis.LERN = globalThis.LERN || {};
         verweigert: false,
         wirbt: false,
         bekannt: Math.floor(haushaltId / 6),
+        d4GegenBis: 0,
       };
       if (p.art === ART_WIDER && p.alter >= 15) {
         p.typ = vor.typ || zieheTyp();
@@ -239,6 +249,7 @@ globalThis.LERN = globalThis.LERN || {};
       } else if (p.art === ART_NORMAL && p.alter >= 15) {
         p.empfaenglich = rng.next() < parameter.anteilEmpfaenglich;
       }
+      if (p.alter >= 15) p.starrheit = zieheStarrheit(p.art, p.empfaenglich);
       personen.push(p);
       return p;
     }
@@ -304,6 +315,7 @@ globalThis.LERN = globalThis.LERN || {};
         lern.gemeinschaft = konten;
       }
       lerns.push(lern);
+      geld.gruendeRat(lern);
       return lern;
     }
 
@@ -357,7 +369,7 @@ globalThis.LERN = globalThis.LERN || {};
       lern.mitglieder.push(p.uid);
       sim.mitgliederCache += 1;
       if (lern.haushaltIds.indexOf(p.haushaltId) < 0) lern.haushaltIds.push(p.haushaltId);
-      if (parameter.startguthaben > 0) gutschreiben(p, parameter.startguthaben, "start");
+      geld.willkommen(p, lern);
       return true;
     }
 
@@ -674,53 +686,27 @@ globalThis.LERN = globalThis.LERN || {};
       const proArbeiter = parameter.ertragBasis + (ackerOrt + reife) * parameter.ertragAcker + stand.bonus / Math.max(1, stand.arbeiter);
       let ernte = stand.arbeiter * proArbeiter * parameter.schrittTage * (lern.ernteFaktor || 1);
       lern.ernteFaktor = 1;
+      ernte = zahlSicher(ernte);
       const verbrauch = stand.esser * parameter.schrittTage;
-      lern.vorrat += ernte - verbrauch;
-      if (lern.vorrat < 0) lern.vorrat = 0;
+      /* Ein Teil der Ernte wird privat gehortet und kann später beschlagnahmt werden. */
+      const hort = ernte * 0.15;
+      lern.vorrat = Math.max(0, zahlSicher(lern.vorrat + (ernte - hort) - verbrauch));
+      if (hort > 0 && lern.haushaltIds.length) {
+        const je = hort / lern.haushaltIds.length;
+        lern.haushaltIds.forEach(function (id) {
+          if (haushalte[id]) haushalte[id].privat = zahlSicher((haushalte[id].privat || 0) + je);
+        });
+      }
       const deckel = stand.esser * 70;
       if (lern.vorrat > deckel) lern.vorrat = deckel;
       lern.vorratTage = stand.esser ? lern.vorrat / stand.esser : 0;
-      if (lern.vorratTage < 6) lern.hunger = Math.min(100, lern.hunger + (6 - lern.vorratTage) * 0.9);
-      else if (lern.vorratTage < 16) lern.hunger = Math.min(45, lern.hunger + 0.6);
-      else lern.hunger = Math.max(0, lern.hunger - 4);
+      if (!Number.isFinite(lern.vorratTage)) lern.vorratTage = 0;
+      const ration = parameter.rationstage;
+      lern.hunger = lern.vorratTage >= ration ? 0 : Math.min(100, ((ration - lern.vorratTage) / ration) * 100);
 
-      let geld = 0;
-      let kopfe = 0;
-      for (let i = 0; i < lern.mitglieder.length; i++) {
-        const p = person(lern.mitglieder[i]);
-        if (!zugang(p)) continue;
-        kopfe += 1;
-        if (p.guthaben > 0) geld += p.guthaben;
-      }
-      const wertJeKopf = lern.vorratTage * parameter.preis;
-      const geldJeKopf = kopfe ? geld / kopfe : 0;
-      let lohnFaktor = 1;
-      if (wertJeKopf > 0 && geldJeKopf > wertJeKopf * 6) lohnFaktor = 0.25;
-      else if (wertJeKopf > 0 && geldJeKopf > wertJeKopf * 3) lohnFaktor = 0.5;
-      const lohn = parameter.wochenlohn * (parameter.schrittTage / 7) * lohnFaktor;
-      const preis = parameter.preis * lern.preisIndex * (parameter.schrittTage / 7);
-      const zuteilung = sim.woche > 0 && sim.woche % 4 === 0 ? parameter.grundzuteilung : 0;
-      const spargrenze = parameter.startguthaben * 2;
-      for (let i = 0; i < lern.mitglieder.length; i++) {
-        const p = person(lern.mitglieder[i]);
-        if (!p) continue;
-        if (sim.woche % 4 === 0) p.anspruch = 0;
-        const krank = p.krankBis >= sim.woche;
-        const arbeitet = zugang(p) && !p.verweigert && !krank && p.alter >= 15 && p.bildungRest <= 0;
-        if (arbeitet) gutschreiben(p, lohn);
-        if (zuteilung > 0 && zugang(p)) gutschreiben(p, zuteilung);
-        if (zugang(p) && preis > 0) {
-          const raum = p.guthaben + parameter.erlaubtesMinus;
-          const zahl = Math.min(preis, Math.max(0, raum));
-          if (zahl > 0) {
-            p.guthaben -= zahl;
-            lern.kasse += zahl;
-          }
-        }
-        if (zugang(p) && sim.woche % 4 === 0 && parameter.abschreibungMonat > 0 && p.guthaben > spargrenze) {
-          vernichtenBetrag(p, (p.guthaben - spargrenze) * parameter.abschreibungMonat);
-        }
-      }
+      const leute = [];
+      for (let i = 0; i < lern.mitglieder.length; i++) leute.push(person(lern.mitglieder[i]));
+      geld.wochenabschluss(lern, leute, zugang);
       if (lern.vorratTage < 8) lern.preisIndex = Math.min(3.5, lern.preisIndex * 1.03);
       else if (lern.preisIndex > 1) lern.preisIndex = Math.max(1, lern.preisIndex * 0.985);
     }
@@ -780,12 +766,15 @@ globalThis.LERN = globalThis.LERN || {};
     }
 
     function beschlagnahme(lern) {
-      if (!parameter.beschlagnahme || lern.ebene > 1 || lern.vorratTage >= parameter.beschlagnahmeUnterTage) return;
+      if (!parameter.beschlagnahme || lern.ebene > 1) return;
+      if (!(lern.vorratTage < parameter.beschlagnahmeUnterTage)) return;
       for (let i = 0; i < lern.haushaltIds.length; i++) {
         const haus = haushalte[lern.haushaltIds[i]];
         if (!haus) continue;
         const menschen = Math.max(1, haus.personen.length);
-        const behalt = parameter.haushaltBehaeltTage * menschen;
+        /* In der Not bleibt nur ein kleiner Boden, sonst liegt der Privatvorrat unter der Schonfrist und es wird nie beschlagnahmt. */
+        const behaltTage = Math.min(parameter.haushaltBehaeltTage, 2);
+        const behalt = behaltTage * menschen;
         let frei = haus.privat - behalt;
         if (frei <= 2) continue;
         const versteckt = haus.personen.some(function (uid) {
@@ -817,7 +806,10 @@ globalThis.LERN = globalThis.LERN || {};
 
     /* Kapitel 16.2: Stufen 0–7. Die meisten Fälle enden bei 1–3. Stufe 7 nur mit L2. */
     function sanktionieren(p, lern) {
-      if (!p || p.sanktion >= 3 || p.vorfaelle < 3) return;
+      if (!p || p.sanktion >= 3) return;
+      const schwer = p.typ === 1 || p.typ === 2 || p.typ === 6 || p.typ === 7;
+      const schwelle = p.stufe >= 1 && schwer ? 1 : 3;
+      if (p.vorfaelle < schwelle) return;
       const name = LERN.TYP_NAMEN[p.typ] || "Konflikt";
       function stufe(nummer) {
         p.stufe = nummer;
@@ -832,7 +824,7 @@ globalThis.LERN = globalThis.LERN || {};
           protokoll("sanktion", bez(p) + ": Stufe 1, Gespräch. Gutwilliger Schaden, die Aufgabe geht zurück.", false);
           return;
         }
-        if (p.typ !== 1 && p.typ !== 6 && p.typ !== 7 && rng.next() < 0.45) {
+        if (!schwer && rng.next() < 0.35) {
           p.stufe = 0;
           protokoll("sanktion", bez(p) + ": Stufe 1, Gespräch. Das Missverständnis ist geklärt.", false);
           return;
@@ -847,7 +839,7 @@ globalThis.LERN = globalThis.LERN || {};
       }
       if (p.stufe === 2) {
         stufe(3);
-        if (p.typ === 5 || rng.next() < 0.4) {
+        if (!schwer && p.typ === 5) {
           p.stufe = 0;
           protokoll("sanktion", bez(p) + ": Stufe 3, Klärung im Gremium. Der Verdacht trägt nicht.", false);
           return;
@@ -919,13 +911,7 @@ globalThis.LERN = globalThis.LERN || {};
       p.gesperrt = true;
       p.stufe = 7;
       p.imGremium = false;
-      if (p.guthaben > 0) {
-        sim.umlauf -= p.guthaben;
-        p.guthaben = 0;
-      } else if (p.guthaben < 0) {
-        lern.kasse += p.guthaben;
-        p.guthaben = 0;
-      }
+      geld.kontoSchliessen(p, lern);
       if (p.lernId) {
         lern.mitglieder = lern.mitglieder.filter(function (uid) { return uid !== p.uid; });
         if (sim.mitgliederCache > 0) sim.mitgliederCache -= 1;
@@ -953,8 +939,10 @@ globalThis.LERN = globalThis.LERN || {};
         }
         return;
       }
-      lern.kasse -= betrag;
-      p.guthaben += betrag;
+      if (!geld.transferAusKasse(lern, p, betrag)) {
+        sim.zaehler.selbstbuchungVerhindert += 1;
+        return;
+      }
       if (sim.zaehler.waehrungsversuche <= 10) {
         protokoll("konflikt", bez(p) + " zweigt " + betrag + " " + parameter.waehrungKuerzel + " vom Gemeinschaftskonto ab.", true);
       }
@@ -962,7 +950,8 @@ globalThis.LERN = globalThis.LERN || {};
 
     function konflikte(lern) {
       if (lern.aufgeloest || lern.ebene > 1 || !lern.mitglieder.length) return;
-      const normale = Math.floor(lern.mitglieder.length * 0.006);
+      const hungerStreit = lern.vorratTage < parameter.rationstage ? 0.018 : 0.006;
+      const normale = Math.floor(lern.mitglieder.length * hungerStreit);
       if (normale > 0) {
         lern.konflikte += normale;
         sim.konflikteWoche += normale;
@@ -977,8 +966,15 @@ globalThis.LERN = globalThis.LERN || {};
         else if (p.typ === 5) chance = 0.12;
         else if (p.typ === 6) chance = 0.09;
         else if (p.typ === 7) chance = 0.11;
+        if (lern.vorratTage < parameter.rationstage) chance *= 1.8;
+        if (lern.vorratTage < 3) chance *= 1.35;
+        if (p.d4GegenBis >= sim.woche) chance += 0.12;
         if (rng.next() > chance) continue;
         p.vorfaelle += 1;
+        if (p.d4GegenBis >= sim.woche) {
+          sim.zaehler.d4FolgteKonflikt += 1;
+          p.d4GegenBis = 0;
+        }
         lern.konflikte += 1;
         sim.konflikteWoche += 1;
         if (p.typ === 1) {
@@ -1009,6 +1005,31 @@ globalThis.LERN = globalThis.LERN || {};
       } else lern.kaperWochen = 0;
     }
 
+    function merkeW4(verlierer) {
+      verlierer.forEach(function (p) {
+        /* Acht Wochen Unzufriedenheit. In der Frist steigt die Konfliktchance. */
+        p.d4GegenBis = sim.woche + 8;
+        sim.zaehler.d4Gegen += 1;
+      });
+    }
+
+    function abstimmungMitW4(lern, leute, vorspann) {
+      if (!leute || leute.length < 2) return;
+      const jaLeute = [];
+      const neinLeute = [];
+      leute.forEach(function (p) {
+        const dagegen = p.typ === 2 || p.typ === 4 || (p.typ === 1 && p.wirbt) || (p.d4GegenBis >= sim.woche && rng.next() < 0.55);
+        if (dagegen) neinLeute.push(p);
+        else jaLeute.push(p);
+      });
+      LERN.entscheidePatt(jaLeute.length, neinLeute.length, rng, function (wurf, annahme) {
+        const verlierer = annahme ? neinLeute : jaLeute;
+        merkeW4(verlierer);
+        sim.zaehler.patts += 1;
+        protokoll("wahl", vorspann + " Patt " + jaLeute.length + ":" + neinLeute.length + ". W4 = " + wurf + ". " + (annahme ? "Der Antrag gilt." : "Es bleibt bei der vorsichtigeren Variante.") + " Wer unterliegt, ist unzufrieden.", true);
+      });
+    }
+
     function ratssitzung(lern) {
       if (lern.aufgeloest || lern.gremium.length < 2) return;
       const anwesend = [];
@@ -1022,39 +1043,59 @@ globalThis.LERN = globalThis.LERN || {};
         }
         anwesend.push(p);
       });
-      if (anwesend.length < 2) return;
-      let ja = 0;
-      let nein = 0;
-      anwesend.forEach(function (p) {
-        if (p.typ === 2 || p.typ === 4 || (p.typ === 1 && p.wirbt)) nein += 1;
-        else ja += 1;
-      });
-      LERN.entscheidePatt(ja, nein, rng, function (wurf, annahme) {
-        sim.zaehler.patts += 1;
-        protokoll("wahl", lern.name + ": Patt " + ja + ":" + nein + ". W4 = " + wurf + ". " + (annahme ? "Der Antrag gilt." : "Es bleibt bei der vorsichtigeren Variante."), true);
-      });
+      abstimmungMitW4(lern, anwesend, lern.name + ":");
     }
 
     function keimBeratung(lern) {
-      if (lern.mitglieder.length !== 2 || lern.ebene > 0) return;
-      const a = person(lern.mitglieder[0]);
-      const b = person(lern.mitglieder[1]);
-      if (!a || !b) return;
-      const uneins = a.typ > 0 || b.typ > 0 || rng.next() < 0.45;
-      if (!uneins) return;
-      LERN.entscheidePatt(1, 1, rng, function (wurf, annahme) {
-        sim.zaehler.patts += 1;
-        protokoll("wahl", "Keim " + lern.name + ": Uneinigkeit zwischen " + bez(a) + " und " + bez(b) + ". W4 = " + wurf + ". " + (annahme ? "Ihr ladet weiter ein." : "Ihr sichert zuerst den Vorrat."), true);
+      if (lern.aufgeloest || lern.ebene > 0 || lern.mitglieder.length < 2) return;
+      const leute = [];
+      lern.mitglieder.forEach(function (uid) {
+        const p = person(uid);
+        if (!p || p.sanktion >= 2 || p.alter < 15) return;
+        if (p.krankBis >= sim.woche) return;
+        leute.push(p);
       });
+      abstimmungMitW4(lern, leute, "Keim " + lern.name + ":");
     }
 
     function lageFaktor(lern) {
       let f = 1;
-      if (lern.hunger > 60) f *= 0.8;
-      if (lern.hunger > 85) f *= 0.65;
+      const tage = lern.vorratTage || 0;
+      if (tage < 21) f *= 0.7;
+      if (tage < parameter.rationstage) f *= 0.45;
+      if (tage < 3) f *= 0.4;
       if (lern.kaperWochen > 0) f *= 0.55;
       if (lern.spalt > 10) f *= 0.75;
-      return f;
+      return Math.max(0.05, f);
+    }
+
+    function hungerAbgang(lern) {
+      if (lern.aufgeloest || lern.ebene > 1 || lern.mitglieder.length < 4) return;
+      if (lern.vorratTage >= parameter.rationstage) return;
+      const druck = (parameter.rationstage - lern.vorratTage) / parameter.rationstage;
+      const rate = 0.0008 + druck * 0.003;
+      const ziel = Math.max(1, Math.round(lern.mitglieder.length * rate));
+      const weg = [];
+      for (let i = 0; i < lern.mitglieder.length && weg.length < ziel; i++) {
+        const p = person(lern.mitglieder[i]);
+        if (!p || p.imGremium || p.alter < 15 || p.sanktion >= 2) continue;
+        if (rng.next() > 0.25) continue;
+        weg.push(p);
+      }
+      if (!weg.length) return;
+      const ids = {};
+      weg.forEach(function (p) { ids[p.uid] = true; });
+      lern.mitglieder = lern.mitglieder.filter(function (uid) { return !ids[uid]; });
+      weg.forEach(function (p) {
+        geld.abgang(p);
+        p.lernId = 0;
+        p.gesperrt = true;
+        if (sim.mitgliederCache > 0) sim.mitgliederCache -= 1;
+      });
+      sim.zaehler.hungerAbgaenge += weg.length;
+      if (sim.zaehler.hungerAbgaenge <= 12 || sim.zaehler.hungerAbgaenge % 40 === 0) {
+        protokoll("versorgung", lern.name + ": " + weg.length + " Menschen gehen, weil der Vorrat unter " + parameter.rationstage + " Tagen liegt.", true);
+      }
     }
 
     function nimmAuf(lern, ort, anzahl) {
@@ -1075,26 +1116,95 @@ globalThis.LERN = globalThis.LERN || {};
       return dazu;
     }
 
+    /*
+     * Starrheit 0 = leicht zu gewinnen, 1 = stur.
+     * Anteil anteilEmpfaenglich sitzt im leichten Gipfel (etwa ein Drittel der Mitte),
+     * der Rest um starrheitMitte, plus/minus starrheitStreuung.
+     */
+    function zieheStarrheit(art, empfaenglich) {
+      let mitte = empfaenglich ? parameter.starrheitMitte * 0.35 : parameter.starrheitMitte;
+      if (art === ART_SELBSTLOS) mitte *= 0.45;
+      if (art === ART_WIDER) mitte = Math.min(1, mitte + 0.18);
+      const wert = mitte + (rng.next() - 0.5) * 2 * parameter.starrheitStreuung;
+      return Math.max(0, Math.min(1, wert));
+    }
+
+    /* Wie sichtbar die Gruppe funktioniert: Rat, Vorrat, keine Übernahme. */
+    function sichtbarkeit(lern) {
+      let s = 0.35;
+      if (lern.gremium.length >= 3) s += 0.25;
+      if (lern.ebene >= 1) s += 0.12;
+      if (lern.wochenAktiv >= 6 && lern.vorratTage >= parameter.rationstage) s += 0.18;
+      if (lern.kaperWochen > 0) s -= 0.35;
+      if (lern.konflikte > 3) s -= 0.1;
+      if (lern.spalt > 10) s -= 0.1;
+      return Math.max(0, Math.min(1, s));
+    }
+
+    function waehleWerber(lern) {
+      if (parameter.anteilWerber <= 0) return [];
+      const tauglich = [];
+      lern.mitglieder.forEach(function (uid) {
+        const p = person(uid);
+        if (!p || p.alter < 15 || p.sanktion >= 2 || p.gesperrt || p.verweigert) return;
+        if (p.krankBis >= sim.woche) return;
+        tauglich.push(p);
+      });
+      if (!tauglich.length) return [];
+      tauglich.sort(function (a, b) {
+        const pa = (a.art === ART_SELBSTLOS ? 2 : 0) + a.charakter / 100;
+        const pb = (b.art === ART_SELBSTLOS ? 2 : 0) + b.charakter / 100;
+        if (pb !== pa) return pb - pa;
+        return a.uid - b.uid;
+      });
+      const soll = Math.max(1, Math.round(tauglich.length * parameter.anteilWerber));
+      return tauglich.slice(0, soll);
+    }
+
+    /* Ein Besuch: Nachbarschaft, Aufwand der Werberin, Hunger, ob die Gruppe sichtbar trägt. */
+    function besuchGelingt(lern, werber) {
+      const empfaenglich = rng.next() < parameter.anteilEmpfaenglich;
+      const art = rng.next() < parameter.anteilSelbstlos ? ART_SELBSTLOS : ART_NORMAL;
+      const starrheit = zieheStarrheit(art, empfaenglich);
+      const nachbar = rng.next() < 0.4;
+      let staerke = 0.32 + sichtbarkeit(lern) * 0.45;
+      staerke *= lageFaktor(lern);
+      if (werber.art === ART_SELBSTLOS) staerke += 0.12;
+      else if (werber.art === ART_WIDER) staerke -= 0.08;
+      staerke += Math.max(-0.06, (werber.charakter - 50) / 500);
+      staerke += nachbar ? 0.22 : 0.06;
+      staerke *= 0.85 + rng.next() * 0.3;
+      staerke *= klima;
+      if (lern.werbePause && lern.werbePause > sim.woche) staerke *= 0.25;
+      const chance = staerke * (1 - starrheit * 0.9);
+      return rng.next() < Math.max(0, Math.min(0.92, chance));
+    }
+
+    function wirb(lern) {
+      const ort = welt.orte[lern.ortId];
+      if (!ort || lern.mitglieder.length >= parameter.zielMenschen || ort.poolRest <= 0) return;
+      if (lern.werbePause && lern.werbePause > sim.woche && rng.next() < 0.7) return;
+      const werber = waehleWerber(lern);
+      const besuche = lern.mitglieder.length < 8 ? 4 : 3;
+      werber.forEach(function (personWerber) {
+        for (let b = 0; b < besuche; b++) {
+          if (lern.mitglieder.length >= parameter.zielMenschen || ort.poolRest <= 0) return;
+          sim.zaehler.besuche += 1;
+          if (!besuchGelingt(lern, personWerber)) {
+            sim.zaehler.absagen += 1;
+            continue;
+          }
+          nimmAuf(lern, ort, 1);
+        }
+      });
+    }
+
     function wachstum() {
       const vorher = sim.mitgliederCache;
       const liste = lerns.filter(function (lern) {
         return !lern.aufgeloest && lern.ebene <= 1;
       }).sort(function (a, b) { return a.id - b.id; });
-      liste.forEach(function (lern) {
-        const ort = welt.orte[lern.ortId];
-        if (!ort) return;
-        const m = lern.mitglieder.length;
-        if (m >= parameter.zielMenschen) return;
-        let rate;
-        if (m < 3) rate = 1;
-        else if (m < 8) rate = 3;
-        else if (m < 30) rate = 6;
-        else if (m < 70) rate = 9;
-        else rate = 12;
-        rate = Math.max(0, Math.round(rate * parameter.einladungstempo * lageFaktor(lern)));
-        rate = Math.min(rate, parameter.zielMenschen - m, ort.poolRest);
-        if (rate > 0) nimmAuf(lern, ort, rate);
-      });
+      liste.forEach(wirb);
       neueKeime();
       if (sim.mitgliederCache <= vorher) sim.wochenOhneWachstum += 1;
       else sim.wochenOhneWachstum = 0;
@@ -1124,27 +1234,34 @@ globalThis.LERN = globalThis.LERN || {};
         const gruppen = lerns.filter(function (lern) {
           return !lern.aufgeloest && lern.ortId === ort.id && lern.ebene <= 1;
         });
-        const laufend = gruppen.filter(function (lern) {
-          return lern.mitglieder.length < parameter.zielMenschen * 0.9;
-        }).length;
-        const reif = ortReif(ort.id);
         const nachbar = (welt.nachbarn[ort.id] || []).some(ortSendet);
         if (!gruppen.length) {
           if (ort.id === welt.keim.ortId || nachbar) offen.push(ort);
           return;
         }
+        let reserve = 0;
+        let wachsend = 0;
+        gruppen.forEach(function (lern) {
+          const fehl = parameter.zielMenschen - lern.mitglieder.length;
+          if (fehl > parameter.zielMenschen * 0.1) {
+            reserve += fehl;
+            wachsend += 1;
+          }
+        });
         let parallel = 1;
-        if (ort.einwohner >= 8000) parallel = 8;
-        else if (ort.einwohner >= 4000) parallel = 4;
+        if (ort.einwohner >= 8000) parallel = 6;
+        else if (ort.einwohner >= 4000) parallel = 3;
         else if (ort.einwohner >= 1800) parallel = 2;
-        if (reif && laufend < parallel && ort.poolRest >= parameter.keimGroesse + 8) offen.push(ort);
+        if (wachsend < parallel && ort.poolRest - reserve >= parameter.zielMenschen * 0.8) offen.push(ort);
       });
       if (!offen.length) return;
       offen.sort(function (a, b) { return a.id < b.id ? -1 : a.id > b.id ? 1 : 0; });
       let reife = 0;
       lerns.forEach(function (lern) { if (!lern.aufgeloest && lern.ebene === 1) reife += 1; });
       let budget = Math.min(parameter.maxNeueKeime, Math.max(2, 4 + Math.floor(reife * 0.18)));
-      budget = Math.max(1, Math.round(budget * Math.min(1.4, parameter.einladungstempo)));
+      const werbeFaktor = Math.max(0.2, parameter.anteilWerber / 0.14);
+      budget = Math.max(0, Math.round(budget * werbeFaktor * (0.35 + rng.next() * 1.3) * klima));
+      if (rng.next() < 0.08) budget = 0;
       for (let i = offen.length - 1; i > 0; i--) {
         const j = rng.int(0, i);
         const t = offen[i];
@@ -1160,10 +1277,7 @@ globalThis.LERN = globalThis.LERN || {};
           lern.mitglieder.forEach(function (uid) {
             const p = person(uid);
             if (!p) return;
-            if (p.guthaben) {
-              sim.umlauf -= p.guthaben;
-              p.guthaben = 0;
-            }
+            geld.abgang(p);
             p.lernId = 0;
             p.konto = "";
             sim.mitgliederCache -= 1;
@@ -1310,7 +1424,10 @@ globalThis.LERN = globalThis.LERN || {};
     }
 
     function ereignis() {
-      if (rng.next() < 0.12) {
+      const ausfall = parameter.ausfallRate;
+      const krank = parameter.krankheitsRate;
+      const regionalSchwelle = ausfall === 1 ? 0.12 : Math.min(0.9, 0.12 * ausfall);
+      if (rng.next() < regionalSchwelle) {
         const betroffene = lerns.filter(function (eintrag) {
           return !eintrag.aufgeloest && eintrag.ebene <= 1 && eintrag.mitglieder.length > 8;
         });
@@ -1322,8 +1439,8 @@ globalThis.LERN = globalThis.LERN || {};
           let n = 0;
           lerns.forEach(function (eintrag) {
             if (!treffer[eintrag.ortId] || eintrag.ebene > 1) return;
-            eintrag.ernteFaktor = 0.72;
-            eintrag.vorrat *= 0.9;
+            eintrag.ernteFaktor = Math.max(0.25, 0.5 / (parameter.ernteSchock || 1));
+            eintrag.vorrat = Math.max(0, zahlSicher(eintrag.vorrat * Math.max(0.35, 1 - 0.4 * (parameter.ernteSchock || 1))));
             n += 1;
           });
           if (n) protokoll("versorgung", "Versorgungsengpass um " + welt.orte[kern.ortId].name + " (" + n + " LERNs).", true);
@@ -1336,14 +1453,33 @@ globalThis.LERN = globalThis.LERN || {};
       if (!ziele.length) return;
       const lern = ziele[rng.int(0, ziele.length - 1)];
       const los = rng.next();
-      if (los < 0.18) {
-        lern.ernteFaktor = 0.78;
-        lern.vorrat *= 0.97;
-        protokoll("versorgung", lern.name + ": Nachschub fällt aus.", true);
-      } else if (los < 0.34) {
+      /* Bei Rate 1 bleiben die Schwellen die alten Literale, damit dieselbe Saat denselben Zweig nimmt. */
+      let failBis = 0.18;
+      let gutBis = 0.34;
+      let neuBis = 0.5;
+      let streitBis = 0.66;
+      let plunderBis = 0.8;
+      let krankBis = 0.9;
+      if (ausfall !== 1 || krank !== 1) {
+        failBis = 0.18 * ausfall;
+        gutBis = failBis + 0.16;
+        neuBis = gutBis + 0.16;
+        streitBis = neuBis + 0.16;
+        plunderBis = streitBis + 0.14 * ausfall;
+        krankBis = plunderBis + 0.1 * krank;
+      }
+      if (los < failBis) {
+        lern.werbePause = sim.woche + rng.int(1, 3);
+        lern.ernteFaktor = Math.max(0.25, 0.45 / (parameter.ernteSchock || 1));
+        const vorher = lern.vorrat;
+        const faktor = Math.max(0.35, 1 - 0.35 * (parameter.ernteSchock || 1));
+        lern.vorrat = Math.max(0, zahlSicher(lern.vorrat * faktor));
+        const tage = lern.mitglieder.length ? (vorher - lern.vorrat) / lern.mitglieder.length : 0;
+        protokoll("versorgung", lern.name + ": Nachschub fällt aus. Etwa " + tage.toFixed(1) + " Vorratstage weg.", true);
+      } else if (los < gutBis) {
         lern.ernteFaktor = 1.28;
         protokoll("versorgung", lern.name + ": gute Woche auf den Feldern und in den Gärten.", false);
-      } else if (los < 0.5) {
+      } else if (los < neuBis) {
         const n = rng.int(3, 9);
         let auf = 0;
         let ab = 0;
@@ -1365,14 +1501,18 @@ globalThis.LERN = globalThis.LERN || {};
         sim.zaehler.abweisungen += ab;
         if (ab > 0) sim.zaehler.ersteHilfeOhneKonto += ab;
         protokoll("versorgung", lern.name + ": Neuankömmlinge. Aufgenommen " + auf + ", nicht aufgenommen " + ab + ". Erste Hilfe auch ohne Konto, sonst keine LERN-Ressourcen.", true);
-      } else if (los < 0.66) {
+      } else if (los < streitBis) {
         lern.konflikte += 2;
         sim.konflikteWoche += 2;
         protokoll("konflikt", lern.name + ": Streit in der Versammlung. Widerspruch bleibt erlaubt.", false);
-      } else if (los < 0.8) {
-        lern.vorrat = Math.max(0, lern.vorrat * 0.96);
-        protokoll("versorgung", lern.name + ": ein Lager wird geplündert.", true);
-      } else if (los < 0.9) {
+      } else if (los < plunderBis) {
+        const vorher = lern.vorrat;
+        lern.werbePause = sim.woche + rng.int(1, 4);
+        const faktor = Math.max(0.4, 1 - 0.28 * (parameter.ernteSchock || 1));
+        lern.vorrat = Math.max(0, zahlSicher(lern.vorrat * faktor));
+        const tage = lern.mitglieder.length ? (vorher - lern.vorrat) / lern.mitglieder.length : 0;
+        protokoll("versorgung", lern.name + ": ein Lager wird geplündert. Etwa " + tage.toFixed(1) + " Vorratstage weg.", true);
+      } else if (los < krankBis) {
         const treffer = Math.min(8, Math.max(1, Math.floor(lern.mitglieder.length * 0.05)));
         let gesetzt = 0;
         for (let i = 0; i < lern.mitglieder.length && gesetzt < treffer; i++) {
@@ -1439,9 +1579,21 @@ globalThis.LERN = globalThis.LERN || {};
       protokoll("system", "Ausgang: " + grund, true);
     }
 
+    function hungerProzent() {
+      let unter = 0;
+      let alle = 0;
+      lerns.forEach(function (lern) {
+        if (lern.aufgeloest || lern.ebene > 1 || !lern.mitglieder.length) return;
+        alle += lern.mitglieder.length;
+        if (lern.vorratTage < parameter.rationstage) unter += lern.mitglieder.length;
+      });
+      return alle ? (100 * unter) / alle : 0;
+    }
+
     function pruefeEnde() {
-      if (sim.meilen.L4) {
-        beende("erfolg", "L4 ist erreicht.");
+      const ziel = parameter.zielEbene || 4;
+      if (sim.meilen["L" + ziel]) {
+        beende("erfolg", "L" + ziel + " ist erreicht.");
         return;
       }
       const hoechste = hoechsteEbene();
@@ -1449,18 +1601,15 @@ globalThis.LERN = globalThis.LERN || {};
         beende("gescheitert", "Der Keim ist erloschen.");
         return;
       }
-      let hungerMenschen = 0;
-      let alle = 0;
       let gekaperte = 0;
       let l1 = 0;
       lerns.forEach(function (lern) {
         if (lern.aufgeloest || lern.ebene !== 1) return;
         l1 += 1;
-        alle += lern.mitglieder.length;
-        if (lern.hunger >= parameter.hungerGrenze) hungerMenschen += lern.mitglieder.length;
         if (lern.kaperWochen >= parameter.kaperWochenBisBruch) gekaperte += 1;
       });
-      if (alle > 30 && hungerMenschen / alle > 0.55) sim.hungerStreak += 1;
+      /* hungerGrenze ist der Anteil der Menschen unter der Ration, in Prozent. */
+      if (hungerProzent() >= parameter.hungerGrenze) sim.hungerStreak += 1;
       else sim.hungerStreak = 0;
       if (sim.hungerStreak >= parameter.hungerWochenBisBruch) {
         beende("gescheitert", "Die Versorgung ist über Wochen eingebrochen.");
@@ -1470,17 +1619,27 @@ globalThis.LERN = globalThis.LERN || {};
         beende("gescheitert", "Die Gremien sind von Widersachern übernommen, eine Berufung nach oben fehlt.");
         return;
       }
-      if (sim.woche > 36 && sim.wochenOhneWachstum >= parameter.stillstandWochen && hoechste < 4) {
-        beende("stillstand", "Seit " + parameter.stillstandWochen + " Wochen wächst das Netz nicht mehr. Höchste Ebene: L" + hoechste + ".");
+      if (sim.woche > 36 && sim.wochenOhneWachstum >= parameter.stillstandWochen && hoechste < ziel) {
+        let grund = "Seit " + parameter.stillstandWochen + " Wochen wächst das Netz nicht mehr. Höchste Ebene: L" + hoechste + ".";
+        if (sim.deckel && !sim.deckel.reicht) {
+          grund = "L" + ziel + " liegt über dem Bevölkerungsdeckel: etwa " + sim.deckel.bedarf +
+            " Menschen nötig, " + sim.deckel.pool + " bereit. Höchste Ebene: L" + hoechste + ".";
+        }
+        beende("stillstand", grund);
         return;
       }
       if (sim.woche >= parameter.horizontWochen) {
-        beende("stillstand", "Der Zeithorizont ist erreicht. Höchste Ebene: L" + hoechste + ".");
+        let grund = "Der Zeithorizont ist erreicht. Höchste Ebene: L" + hoechste + ".";
+        if (sim.deckel && !sim.deckel.reicht) {
+          grund = "L" + ziel + " liegt über dem Bevölkerungsdeckel: etwa " + sim.deckel.bedarf +
+            " Menschen nötig, " + sim.deckel.pool + " bereit. Höchste Ebene: L" + hoechste + ".";
+        }
+        beende("stillstand", grund);
       }
     }
 
     function snapshot() {
-      const ebenen = { keim: 0, l1: 0, l2: 0, l3: 0, l4: 0 };
+      const ebenen = { keim: 0, l1: 0, l2: 0, l3: 0, l4: 0, l5: 0, l6: 0, l7: 0, l8: 0 };
       let hungerSum = 0;
       let gewicht = 0;
       let vorratSum = 0;
@@ -1492,8 +1651,12 @@ globalThis.LERN = globalThis.LERN || {};
         else if (lern.ebene === 2) ebenen.l2 += 1;
         else if (lern.ebene === 3) ebenen.l3 += 1;
         else if (lern.ebene === 4) ebenen.l4 += 1;
+        else if (lern.ebene === 5) ebenen.l5 += 1;
+        else if (lern.ebene === 6) ebenen.l6 += 1;
+        else if (lern.ebene === 7) ebenen.l7 += 1;
+        else if (lern.ebene === 8) ebenen.l8 += 1;
         if (lern.ebene <= 1 && lern.mitglieder.length) {
-          hungerSum += lern.hunger * lern.mitglieder.length;
+          if (lern.vorratTage < parameter.rationstage) hungerSum += lern.mitglieder.length;
           vorratSum += lern.vorratTage * lern.mitglieder.length;
           gewicht += lern.mitglieder.length;
           waehler += waehlerVon(lern).length;
@@ -1505,9 +1668,9 @@ globalThis.LERN = globalThis.LERN || {};
         mitglieder: sim.mitgliederCache,
         waehler: waehler,
         ebenen: ebenen,
-        umlauf: Math.round(sim.umlauf),
+        umlauf: Math.round(zahlSicher(sim.umlauf)),
         konflikte: sim.konflikteWoche,
-        hunger: gewicht ? hungerSum / gewicht : 0,
+        hunger: gewicht ? (100 * hungerSum) / gewicht : 0,
         vorratTage: gewicht ? vorratSum / gewicht : 0,
       });
       sim.konflikteWoche = 0;
@@ -1520,12 +1683,17 @@ globalThis.LERN = globalThis.LERN || {};
       ereignis();
       const aktiv = lerns.filter(function (lern) { return !lern.aufgeloest; }).sort(function (a, b) { return a.id - b.id; });
       aktiv.forEach(function (lern) {
-        if (lern.ebene <= 1 && lern.mitglieder.length === 2) keimBeratung(lern);
+        if (lern.ebene === 0) keimBeratung(lern);
         else ratssitzung(lern);
       });
       aktiv.forEach(versorge);
+      lerns.forEach(function (lern) {
+        if (!lern.aufgeloest && lern.ebene >= 2) geld.ratswoche(lern, []);
+      });
+      geld.monatsabschluss();
       ausgleichHoeher();
       aktiv.forEach(beschlagnahme);
+      aktiv.forEach(hungerAbgang);
       aktiv.forEach(konflikte);
       kurse();
       wachstum();
@@ -1535,15 +1703,14 @@ globalThis.LERN = globalThis.LERN || {};
           aktualisiereGremium(lern);
           teilenWennNoetig(lern);
         });
-      bildeHoehere(2);
-      bildeHoehere(3);
-      bildeHoehere(4);
+      const bisEbene = Math.min(8, parameter.zielEbene || 4);
+      for (let ebene = 2; ebene <= bisEbene; ebene++) bildeHoehere(ebene);
       if (sim.woche % 4 === 0) {
         const ebenen = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0 };
         lerns.forEach(function (lern) {
           if (!lern.aufgeloest) ebenen[lern.ebene] = (ebenen[lern.ebene] || 0) + 1;
         });
-        protokoll("system", "Woche " + sim.woche + " · Tag " + sim.tag + ": " + sim.mitgliederCache + " Mitglieder, Keime " + (ebenen[0] || 0) + ", L1 " + (ebenen[1] || 0) + ", L2 " + (ebenen[2] || 0) + ", L3 " + (ebenen[3] || 0) + ", L4 " + (ebenen[4] || 0) + ", Umlauf " + Math.round(sim.umlauf) + " " + parameter.waehrungKuerzel + ".", true);
+        protokoll("system", "Woche " + sim.woche + " · Tag " + sim.tag + ": " + sim.mitgliederCache + " Mitglieder, Keime " + (ebenen[0] || 0) + ", L1 " + (ebenen[1] || 0) + ", L2 " + (ebenen[2] || 0) + ", L3 " + (ebenen[3] || 0) + ", L4 " + (ebenen[4] || 0) + ", Umlauf " + Math.round(zahlSicher(sim.umlauf)) + " " + parameter.waehrungKuerzel + ", Hunger " + Math.round(hungerProzent()) + " % unter Ration.", true);
       }
       sim.ausgang.hoechsteEbene = hoechsteEbene();
       sim.ausgang.woche = sim.woche;
@@ -1597,7 +1764,7 @@ globalThis.LERN = globalThis.LERN || {};
     (function gruendeAnfang() {
       const vor = welt.keim;
       const ort = welt.orte[vor.ortId];
-      const lern = neuerLern(ort.id, 0, { kennung: "RG" });
+      const lern = neuerLern(ort.id, 0, { kennung: "ROS" });
       const haus = neuerHaushalt(ort.id, vor.vorratTage);
       const quellen = vor.personen.slice(0, parameter.keimGroesse);
       while (quellen.length < parameter.keimGroesse) quellen.push(null);
@@ -1628,6 +1795,16 @@ globalThis.LERN = globalThis.LERN || {};
     sim.profil = profil;
     sim.gremienKurz = gremienKurz;
     sim.personenZahl = function () { return personen.length - 1; };
+    sim.l1Groessen = function () {
+      const groessen = lerns.filter(function (lern) {
+        return !lern.aufgeloest && lern.ebene === 1;
+      }).map(function (lern) { return lern.mitglieder.length; }).sort(function (a, b) { return a - b; });
+      if (!groessen.length) return { anzahl: 0, min: null, median: null, max: null };
+      const mitte = groessen.length % 2
+        ? groessen[(groessen.length - 1) / 2]
+        : Math.round((groessen[groessen.length / 2 - 1] + groessen[groessen.length / 2]) / 2);
+      return { anzahl: groessen.length, min: groessen[0], median: mitte, max: groessen[groessen.length - 1] };
+    };
     sim.lerns = lerns;
     sim.poolRest = function () {
       return welt.ortListe.reduce(function (summe, ort) { return summe + ort.poolRest; }, 0);

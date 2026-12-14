@@ -354,6 +354,26 @@ globalThis.LERN = globalThis.LERN || {};
     };
   }
 
+  function bevoelkerungsdeckel(daten, parameter) {
+    const welt = baueWelt(daten, parameter || LERN.normalisiere({}));
+    let einwohner = 0;
+    let pool = 0;
+    welt.ortListe.forEach(function (ort) {
+      einwohner += ort.einwohner || 0;
+      pool += ort.poolAnfang || 0;
+    });
+    return { einwohner: einwohner, pool: pool };
+  }
+
+  function bedarfEbene(ebene, parameter) {
+    const p = parameter || LERN.normalisiere({});
+    const stufe = Math.max(1, Math.round(Number(ebene) || 1));
+    if (stufe <= 1) return p.zielMenschen;
+    return Math.round(Math.pow(p.idealKinderFuerHoeher, stufe - 1) * p.zielMenschen);
+  }
+
   LERN.pruefeDaten = pruefeDaten;
   LERN.baueWelt = baueWelt;
+  LERN.bevoelkerungsdeckel = bevoelkerungsdeckel;
+  LERN.bedarfEbene = bedarfEbene;
 })(globalThis.LERN);

@@ -14,8 +14,10 @@ globalThis.LERN = globalThis.LERN || {};
     });
   }
 
-  function meilenText(meilen) {
-    return ["L1", "L2", "L3", "L4"].map(function (ebene) {
+function meilenText(meilen, bis) {
+      const namen = [];
+      for (let i = 1; i <= bis; i++) namen.push("L" + i);
+      return namen.map(function (ebene) {
       const punkt = meilen[ebene];
       if (!punkt) return "| " + ebene + " | — | — |";
       return "| " + ebene + " | " + punkt.woche + " | " + punkt.tag + " |";
@@ -49,7 +51,75 @@ globalThis.LERN = globalThis.LERN || {};
     return zeilen.join("\n");
   }
 
-  function markdown(sim, profil) {
+  function wirtschaftText(sim) {
+      const oeko = sim.oekonomie;
+      if (!oeko) return "";
+      const zeilen = ["- Währungsmodell: lx-credits. Jede Ebene schöpft nur ihre eigenen Credits. Umlauf = geschaffen − vernichtet."];
+      for (let ebene = 1; ebene <= 4; ebene++) {
+        const geschaffen = oeko.geschaffen && oeko.geschaffen[ebene];
+        if (!geschaffen) continue;
+        zeilen.push(
+          "- L" + ebene + ": Umlauf " + zahl(oeko.geschaffen[ebene] - oeko.vernichtet[ebene]) +
+          ", geschaffen " + zahl(oeko.geschaffen[ebene]) +
+          ", vernichtet " + zahl(oeko.vernichtet[ebene]) +
+          ", Kurs " + ((oeko.kurse && oeko.kurse[ebene]) || 0) + " MÄ" +
+          ", Vertrauen " + ((oeko.vertrauen && oeko.vertrauen[ebene]) || 0)
+        );
+      }
+      const k = oeko.kredite || {};
+      zeilen.push("- Kredite offen " + (k.offen || 0) + ", zurückgezahlt " + (k.zurueck || 0) + ", erlassen " + (k.erlassen || 0) + " (Volumen " + zahl(k.erlassenVolumen || 0) + "). Zins 0.");
+      const b = oeko.beschaffung || {};
+      zeilen.push("- Beschaffung gelungen " + (b.gelungen || 0) + ", gescheitert " + (b.gescheitert || 0) + ", Naturaltausch " + (b.naturaltausch || 0) + ".");
+      zeilen.push("- Wechsel: " + zahl(oeko.wechsel && oeko.wechsel.volumenMA) + " MÄ, Spread vernichtet " + zahl(oeko.wechsel && oeko.wechsel.spreadVernichtet) + " MÄ.");
+      const letzte = (oeko.beschluesse || []).slice(-5).map(function (eintrag) {
+        return "Woche " + eintrag.woche + " " + eintrag.rat + ": " + eintrag.feld + " " + eintrag.alt + " → " + eintrag.neu + " (" + eintrag.grund + ", " + eintrag.weg + ")";
+      });
+      if (letzte.length) zeilen.push("- Letzte Beschlüsse: " + letzte.join("; "));
+      return zeilen.join("\n");
+    }
+
+    function deckelText(sim) {
+      const d = sim.deckel;
+      if (!d) return "";
+      const satz = d.reicht
+        ? "Das reicht für L" + d.zielEbene + "."
+        : "Das reicht nicht für L" + d.zielEbene + ". Der Lauf kann diese Ebene mit dem geladenen Gebiet nicht erreichen.";
+      return "Bevölkerungsdeckel: " + d.einwohner + " Menschen im Datensatz, davon " + d.pool +
+        " bereit. L" + d.zielEbene + " braucht ungefähr " + d.bedarf + " (ideal viele L1 à Zielgröße). " + satz;
+    }
+
+    function abweichungen(parameter) {
+      const standard = LERN.normalisiere({});
+      const zeilen = [];
+      Object.keys(standard).forEach(function (schluessel) {
+        if (schluessel === "anpassungen" || schluessel === "typGewichte" || schluessel === "saat") return;
+        const ist = parameter[schluessel];
+        const soll = standard[schluessel];
+        if (typeof ist === "object") return;
+        if (ist !== soll) zeilen.push("| " + schluessel + " | " + soll + " | " + ist + " |");
+      });
+      if (!zeilen.length) return "Keine. Dieser Lauf nutzt die Voreinstellung (außer der Saat).";
+      return ["| Parameter | Voreinstellung | Verwendet |", "| --- | --- | --- |", zeilen.join("\n")].join("\n");
+    }
+
+    function anpassungsText(liste) {
+      if (!liste || !liste.length) return "";
+      const zeilen = liste.map(function (eintrag) {
+        return "- " + eintrag.feld + ": eingegeben " + eintrag.eingegeben + ", verwendet " + eintrag.verwendet;
+      });
+      return ["## Eingaben, die begrenzt wurden", "", zeilen.join("\n"), ""].join("\n");
+    }
+
+    function hungerVerlauf(reihe) {
+      if (!reihe || !reihe.length) return "_Keine Zeitreihe._";
+      return reihe.filter(function (punkt, index) {
+        return index === reihe.length - 1 || punkt.woche % 4 === 0;
+      }).map(function (punkt) {
+        return "- Woche " + punkt.woche + ": " + zahl(punkt.hunger, 1) + " % unter Ration, Vorrat " + zahl(punkt.vorratTage, 1) + " Tage";
+      }).join("\n");
+    }
+
+    function markdown(sim, profil) {
     const p = sim.parameter;
     const aus = sim.ausgang;
     const ende = sim.reihe[sim.reihe.length - 1] || {};
@@ -61,8 +131,15 @@ globalThis.LERN = globalThis.LERN || {};
       "# LERN-Simulationsbericht",
       "",
       "Saat **" + sim.saat + "**. Daten: " + sim.weltTitel + " (`" + sim.weltId + "`).",
-      "Start: " + sim.startOrt + ", " + sim.startStrasse + ".",
+      "Start: " + sim.startOrt + ", " + sim.startStrasse + ". Zielebene: L" + (p.zielEbene || 4) +
+        ". Witterung aus der Saat: " + (sim.witterung != null ? sim.witterung : "—") + " (skaliert Einladungen und neue Keime über den ganzen Lauf).",
+      deckelText(sim),
       "",
+      "## Abweichungen von der Voreinstellung",
+      "",
+      abweichungen(p),
+      "",
+      anpassungsText(sim.anpassungen),
       "## Ausgang",
       "",
       aus.ergebnis === "erfolg"
@@ -79,30 +156,36 @@ globalThis.LERN = globalThis.LERN || {};
       "",
       "| Ebene | Woche | Tag |",
       "| --- | --- | --- |",
-      meilenText(sim.meilen),
+      meilenText(sim.meilen, Math.max(4, p.zielEbene || 4)),
       "",
       "## Kennzahlen am Ende dieses Stands",
       "",
       "- Mitglieder mit Konto: " + zahl(profil.konten),
       "- Davon selbstlos / normal / Widersacher: " + profil.selbstlos + " / " + profil.normal + " / " + profil.widersacher,
       "- Typen 1–7 (7 = Währungsmissbrauch): " + profil.typen.slice(1).join(", "),
-      "- Umlauf: " + zahl(ende.umlauf != null ? ende.umlauf : sim.umlauf) + " " + p.waehrungKuerzel,
-      "- Hunger (gewichtet): " + zahl(ende.hunger, 1),
+      "- Umlauf L1-Credits: " + zahl(ende.umlauf != null ? ende.umlauf : sim.umlauf),
+      wirtschaftText(sim),
+      "- Hunger: " + zahl(ende.hunger, 1) + " % der Mitglieder in Gruppen mit weniger als " + p.rationstage + " Vorratstagen",
       "- Vorrat: " + zahl(ende.vorratTage, 1) + " Tage",
+      "- L1-Größen (Menschen): " + (function () {
+        const g = sim.l1Groessen ? sim.l1Groessen() : null;
+        if (!g || !g.anzahl) return "noch kein L1";
+        return g.anzahl + " Gruppen, min " + g.min + ", Median " + g.median + ", max " + g.max;
+      })(),
       "- Patts, per W4 entschieden: " + sim.zaehler.patts,
       "- Eskalation Stufen 1–7: " + (sim.zaehler.stufen || []).slice(1).join(" / "),
       "- Gespräche / Ermahnungen / Ausschlüsse auf Zeit / Verweisungen: " +
         sim.zaehler.gespraeche + " / " + sim.zaehler.warnungen + " / " + sim.zaehler.auschluesse + " / " + sim.zaehler.exile,
       "- Währungsversuche / verhinderte Selbstbuchung / verhinderte zweite Nummer: " +
         (sim.zaehler.waehrungsversuche || 0) + " / " + (sim.zaehler.selbstbuchungVerhindert || 0) + " / " + (sim.zaehler.zweiteNummerVerhindert || 0),
-      sim.zaehler.kennungErschoepftWoche
-        ? "- Zweistellige Kennungen aufgebraucht in Woche " + sim.zaehler.kennungErschoepftWoche + "."
-        : "- Zweistellige Kennungen haben für diesen Lauf gereicht.",
+      "- Weggang wegen Hunger: " + (sim.zaehler.hungerAbgaenge || 0),
       "- Berufungen: " + sim.zaehler.berufungen,
       "- Beschlagnahmen: " + sim.zaehler.beschlagnahmen + ", Entschädigung " + zahl(sim.zaehler.entschaedigung) + " " + p.waehrungKuerzel,
       "- Lesekurse abgeschlossen: " + sim.zaehler.bildung + ", Mitgliedschaft anderswo: " + sim.zaehler.anderswo,
       "- Aufstiege mit Ersatz: " + sim.zaehler.aufstiege,
       "- Neuankömmlinge aufgenommen / abgewiesen: " + sim.zaehler.neuankoemmlinge + " / " + sim.zaehler.abweisungen,
+      "- Besuche / Absagen (Starrheit): " + (sim.zaehler.besuche || 0) + " / " + (sim.zaehler.absagen || 0),
+      "- Währungsmodell: " + (sim.waehrungModell || "kapitel-8") + ". Ein späteres Modell (Gutschriften je Ebene, Kredite, Etats) ersetzt nur js/waehrung.js.",
       "",
       "Nicht im Modell: Zwangsarbeit, Hinrichtung, Hungerlager.",
       "",
@@ -111,6 +194,12 @@ globalThis.LERN = globalThis.LERN || {};
       "| Name | Wert |",
       "| --- | --- |",
       parameterListe(p),
+      "",
+      "## Hunger je Woche",
+      "",
+      "Einheit: Prozent der Mitglieder, deren Gruppe weniger als " + p.rationstage + " Vorratstage hat. Die Abbruchgrenze liegt bei " + p.hungerGrenze + " % über " + p.hungerWochenBisBruch + " Wochen.",
+      "",
+      hungerVerlauf(sim.reihe),
       "",
       "## Verlauf",
       "",
@@ -133,6 +222,10 @@ globalThis.LERN = globalThis.LERN || {};
       saat: sim.saat,
       erzeugtAm: new Date().toISOString(),
       ausgang: sim.ausgang,
+      zielEbene: sim.parameter.zielEbene,
+      deckel: sim.deckel || null,
+      oekonomie: sim.oekonomie || null,
+      anpassungen: sim.anpassungen || [],
       meilensteine: sim.meilen,
       daten: {
         id: sim.weltId,
