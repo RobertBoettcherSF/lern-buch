@@ -1,0 +1,687 @@
+{
+  "datenvertrag": 1,
+  "id": "landshut-synthetisch-v1",
+  "titel": "Landshut synthetisch (Stadt und Landkreis)",
+  "hinweis": "Personen sind erfunden. Einwohnerzahlen sind gerundete Orientierungswerte aus veröffentlichten Stadtteil- und Gemeindeständen, keine Melderegisterauszüge und keine Straßenlisten. Beispielstraße Am Rosengarten (Kapitel 9) und das fiktive Dorf Birkenau (Kapitel 8) sind bewusst eingesetzt. Echte Daten: dieselbe Struktur, Straßen und Haushalte füllen, diese Datei ersetzen oder im Formular laden. Siehe README.",
+  "start": {
+    "ortId": "nikola",
+    "scheibeId": "am-rosengarten",
+    "haushaltId": "keim-haus"
+  },
+  "gebiete": [
+    {
+      "id": "stadt-landshut",
+      "name": "Stadt Landshut",
+      "art": "kreisfreie-stadt",
+      "orte": [
+        {
+          "id": "altstadt",
+          "name": "Altstadt",
+          "einwohner": 4670,
+          "acker": 0.08
+        },
+        {
+          "id": "nikola",
+          "name": "Nikola",
+          "einwohner": 11280,
+          "acker": 0.12,
+          "herkunft": "Stadtteil Nikola. Die Beispielstraße ist fiktiv hineinverortet, die Einwohnerzahl ist ein gerundeter Orientierungswert.",
+          "scheiben": [
+            {
+              "id": "am-rosengarten",
+              "name": "Am Rosengarten",
+              "fiktiv": true,
+              "herkunft": "Zahlen aus Kapitel 9: etwa 150 Menschen, 124 ab 15, 62 Wohneinheiten. Die Straße ist erfunden und liegt hier im Stadtteil Nikola.",
+              "menschen": 150,
+              "haushalte": 62,
+              "keim": {
+                "id": "keim-haus",
+                "herkunft": "Mehrfamilienhaus nach Kapitel 7: 12 Wohnungen, etwa 25 Menschen, davon fünf Kinder. Nur zwei starten als Keim.",
+                "wohnungen": 12,
+                "menschenImHaus": 25,
+                "kinderImHaus": 5,
+                "vorratTage": 20,
+                "personen": [
+                  {
+                    "name": "Robert",
+                    "alter": 45,
+                    "faehigkeit": "vernetzung",
+                    "art": "normal",
+                    "charakter": 74
+                  },
+                  {
+                    "name": "Alex",
+                    "alter": 52,
+                    "faehigkeit": "elektro",
+                    "art": "selbstlos",
+                    "charakter": 86
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "west",
+          "name": "West",
+          "einwohner": 11140,
+          "acker": 0.18
+        },
+        {
+          "id": "wolfgang",
+          "name": "Wolfgang",
+          "einwohner": 10670,
+          "acker": 0.16
+        },
+        {
+          "id": "industriegebiet",
+          "name": "Industriegebiet",
+          "einwohner": 3910,
+          "acker": 0.1
+        },
+        {
+          "id": "peter-und-paul",
+          "name": "Peter und Paul",
+          "einwohner": 9070,
+          "acker": 0.2
+        },
+        {
+          "id": "schoenbrunn",
+          "name": "Schönbrunn",
+          "einwohner": 4410,
+          "acker": 0.48
+        },
+        {
+          "id": "frauenberg",
+          "name": "Frauenberg",
+          "einwohner": 3080,
+          "acker": 0.55
+        },
+        {
+          "id": "berg",
+          "name": "Berg",
+          "einwohner": 4890,
+          "acker": 0.42
+        },
+        {
+          "id": "achdorf",
+          "name": "Achdorf",
+          "einwohner": 7290,
+          "acker": 0.36
+        },
+        {
+          "id": "muenchnerau",
+          "name": "Münchnerau",
+          "einwohner": 1950,
+          "acker": 0.5
+        }
+      ]
+    },
+    {
+      "id": "landkreis-landshut",
+      "name": "Landkreis Landshut",
+      "art": "landkreis",
+      "orte": [
+        {
+          "id": "adlkofen",
+          "name": "Adlkofen",
+          "einwohner": 4550,
+          "acker": 0.72
+        },
+        {
+          "id": "aham",
+          "name": "Aham",
+          "einwohner": 1940,
+          "acker": 0.78
+        },
+        {
+          "id": "altdorf",
+          "name": "Altdorf",
+          "einwohner": 11410,
+          "acker": 0.46
+        },
+        {
+          "id": "altfraunhofen",
+          "name": "Altfraunhofen",
+          "einwohner": 2570,
+          "acker": 0.74
+        },
+        {
+          "id": "baierbach",
+          "name": "Baierbach",
+          "einwohner": 730,
+          "acker": 0.8
+        },
+        {
+          "id": "bayerbach",
+          "name": "Bayerbach bei Ergoldsbach",
+          "einwohner": 2010,
+          "acker": 0.76
+        },
+        {
+          "id": "bodenkirchen",
+          "name": "Bodenkirchen",
+          "einwohner": 5260,
+          "acker": 0.7
+        },
+        {
+          "id": "bruckberg",
+          "name": "Bruckberg",
+          "einwohner": 5700,
+          "acker": 0.62
+        },
+        {
+          "id": "buch-am-erlbach",
+          "name": "Buch am Erlbach",
+          "einwohner": 3910,
+          "acker": 0.66
+        },
+        {
+          "id": "eching",
+          "name": "Eching",
+          "einwohner": 4250,
+          "acker": 0.64
+        },
+        {
+          "id": "ergolding",
+          "name": "Ergolding",
+          "einwohner": 13510,
+          "acker": 0.5
+        },
+        {
+          "id": "ergoldsbach",
+          "name": "Ergoldsbach",
+          "einwohner": 8540,
+          "acker": 0.6
+        },
+        {
+          "id": "essenbach",
+          "name": "Essenbach",
+          "einwohner": 11970,
+          "acker": 0.58
+        },
+        {
+          "id": "furth",
+          "name": "Furth",
+          "einwohner": 3680,
+          "acker": 0.6
+        },
+        {
+          "id": "geisenhausen",
+          "name": "Geisenhausen",
+          "einwohner": 7210,
+          "acker": 0.66
+        },
+        {
+          "id": "gerzen",
+          "name": "Gerzen",
+          "einwohner": 1900,
+          "acker": 0.75
+        },
+        {
+          "id": "hohenthann",
+          "name": "Hohenthann",
+          "einwohner": 4300,
+          "acker": 0.74
+        },
+        {
+          "id": "kroening",
+          "name": "Kröning",
+          "einwohner": 2050,
+          "acker": 0.77
+        },
+        {
+          "id": "kumhausen",
+          "name": "Kumhausen",
+          "einwohner": 5600,
+          "acker": 0.7
+        },
+        {
+          "id": "neufahrn",
+          "name": "Neufahrn in Niederbayern",
+          "einwohner": 4300,
+          "acker": 0.55
+        },
+        {
+          "id": "neufraunhofen",
+          "name": "Neufraunhofen",
+          "einwohner": 1060,
+          "acker": 0.76
+        },
+        {
+          "id": "niederaichbach",
+          "name": "Niederaichbach",
+          "einwohner": 4230,
+          "acker": 0.68
+        },
+        {
+          "id": "obersuessbach",
+          "name": "Obersüßbach",
+          "einwohner": 1650,
+          "acker": 0.78
+        },
+        {
+          "id": "pfeffenhausen",
+          "name": "Pfeffenhausen",
+          "einwohner": 5440,
+          "acker": 0.7
+        },
+        {
+          "id": "postau",
+          "name": "Postau",
+          "einwohner": 1680,
+          "acker": 0.76
+        },
+        {
+          "id": "rottenburg",
+          "name": "Rottenburg an der Laaber",
+          "einwohner": 8490,
+          "acker": 0.64
+        },
+        {
+          "id": "schalkham",
+          "name": "Schalkham",
+          "einwohner": 910,
+          "acker": 0.8
+        },
+        {
+          "id": "tiefenbach",
+          "name": "Tiefenbach",
+          "einwohner": 3930,
+          "acker": 0.7
+        },
+        {
+          "id": "velden",
+          "name": "Velden",
+          "einwohner": 6490,
+          "acker": 0.68
+        },
+        {
+          "id": "vilsbiburg",
+          "name": "Vilsbiburg",
+          "einwohner": 12210,
+          "acker": 0.52
+        },
+        {
+          "id": "vilsheim",
+          "name": "Vilsheim",
+          "einwohner": 2700,
+          "acker": 0.72
+        },
+        {
+          "id": "weihmichl",
+          "name": "Weihmichl",
+          "einwohner": 2440,
+          "acker": 0.7
+        },
+        {
+          "id": "weng",
+          "name": "Weng",
+          "einwohner": 1410,
+          "acker": 0.74
+        },
+        {
+          "id": "woerth",
+          "name": "Wörth an der Isar",
+          "einwohner": 3280,
+          "acker": 0.6
+        },
+        {
+          "id": "wurmsham",
+          "name": "Wurmsham",
+          "einwohner": 1320,
+          "acker": 0.78
+        },
+        {
+          "id": "beispiel-birkenau",
+          "name": "Birkenau",
+          "fiktiv": true,
+          "vollesBeispiel": true,
+          "einwohner": 80,
+          "haushalteZiel": 31,
+          "acker": 0.82,
+          "herkunft": "Fiktives Dorf aus Kapitel 8, kein realer Ortsteil. In den Landkreis gelegt, Nachbar von Kumhausen und Achdorf. 80 Menschen, etwa 66 ab 15, 31 Haushalte.",
+          "gruendungsnotiz": "Fiktives Beispiel aus Kapitel 8: Dorf mit 80 Menschen."
+        }
+      ]
+    }
+  ],
+  "kanten": [
+    [
+      "nikola",
+      "altstadt"
+    ],
+    [
+      "nikola",
+      "wolfgang"
+    ],
+    [
+      "nikola",
+      "west"
+    ],
+    [
+      "nikola",
+      "peter-und-paul"
+    ],
+    [
+      "altstadt",
+      "west"
+    ],
+    [
+      "altstadt",
+      "berg"
+    ],
+    [
+      "altstadt",
+      "achdorf"
+    ],
+    [
+      "west",
+      "peter-und-paul"
+    ],
+    [
+      "west",
+      "muenchnerau"
+    ],
+    [
+      "west",
+      "altdorf"
+    ],
+    [
+      "wolfgang",
+      "industriegebiet"
+    ],
+    [
+      "wolfgang",
+      "schoenbrunn"
+    ],
+    [
+      "wolfgang",
+      "ergolding"
+    ],
+    [
+      "industriegebiet",
+      "peter-und-paul"
+    ],
+    [
+      "industriegebiet",
+      "essenbach"
+    ],
+    [
+      "industriegebiet",
+      "ergolding"
+    ],
+    [
+      "peter-und-paul",
+      "achdorf"
+    ],
+    [
+      "schoenbrunn",
+      "frauenberg"
+    ],
+    [
+      "schoenbrunn",
+      "kumhausen"
+    ],
+    [
+      "frauenberg",
+      "berg"
+    ],
+    [
+      "frauenberg",
+      "adlkofen"
+    ],
+    [
+      "berg",
+      "achdorf"
+    ],
+    [
+      "berg",
+      "kumhausen"
+    ],
+    [
+      "achdorf",
+      "kumhausen"
+    ],
+    [
+      "achdorf",
+      "beispiel-birkenau"
+    ],
+    [
+      "kumhausen",
+      "beispiel-birkenau"
+    ],
+    [
+      "kumhausen",
+      "tiefenbach"
+    ],
+    [
+      "muenchnerau",
+      "altdorf"
+    ],
+    [
+      "altdorf",
+      "ergolding"
+    ],
+    [
+      "altdorf",
+      "bruckberg"
+    ],
+    [
+      "altdorf",
+      "furth"
+    ],
+    [
+      "altdorf",
+      "neufahrn"
+    ],
+    [
+      "ergolding",
+      "essenbach"
+    ],
+    [
+      "ergolding",
+      "furth"
+    ],
+    [
+      "ergolding",
+      "neufahrn"
+    ],
+    [
+      "essenbach",
+      "niederaichbach"
+    ],
+    [
+      "essenbach",
+      "woerth"
+    ],
+    [
+      "essenbach",
+      "weng"
+    ],
+    [
+      "adlkofen",
+      "niederaichbach"
+    ],
+    [
+      "adlkofen",
+      "tiefenbach"
+    ],
+    [
+      "tiefenbach",
+      "vilsheim"
+    ],
+    [
+      "tiefenbach",
+      "eching"
+    ],
+    [
+      "vilsheim",
+      "velden"
+    ],
+    [
+      "vilsheim",
+      "geisenhausen"
+    ],
+    [
+      "vilsheim",
+      "eching"
+    ],
+    [
+      "velden",
+      "vilsbiburg"
+    ],
+    [
+      "velden",
+      "neufraunhofen"
+    ],
+    [
+      "velden",
+      "baierbach"
+    ],
+    [
+      "velden",
+      "wurmsham"
+    ],
+    [
+      "geisenhausen",
+      "vilsbiburg"
+    ],
+    [
+      "geisenhausen",
+      "neufraunhofen"
+    ],
+    [
+      "geisenhausen",
+      "altfraunhofen"
+    ],
+    [
+      "vilsbiburg",
+      "gerzen"
+    ],
+    [
+      "vilsbiburg",
+      "bodenkirchen"
+    ],
+    [
+      "gerzen",
+      "kroening"
+    ],
+    [
+      "gerzen",
+      "schalkham"
+    ],
+    [
+      "gerzen",
+      "aham"
+    ],
+    [
+      "kroening",
+      "schalkham"
+    ],
+    [
+      "bodenkirchen",
+      "aham"
+    ],
+    [
+      "bodenkirchen",
+      "schalkham"
+    ],
+    [
+      "bodenkirchen",
+      "wurmsham"
+    ],
+    [
+      "bruckberg",
+      "weihmichl"
+    ],
+    [
+      "bruckberg",
+      "furth"
+    ],
+    [
+      "weihmichl",
+      "hohenthann"
+    ],
+    [
+      "weihmichl",
+      "pfeffenhausen"
+    ],
+    [
+      "weihmichl",
+      "furth"
+    ],
+    [
+      "hohenthann",
+      "rottenburg"
+    ],
+    [
+      "hohenthann",
+      "pfeffenhausen"
+    ],
+    [
+      "rottenburg",
+      "pfeffenhausen"
+    ],
+    [
+      "rottenburg",
+      "obersuessbach"
+    ],
+    [
+      "pfeffenhausen",
+      "obersuessbach"
+    ],
+    [
+      "pfeffenhausen",
+      "ergoldsbach"
+    ],
+    [
+      "ergoldsbach",
+      "bayerbach"
+    ],
+    [
+      "ergoldsbach",
+      "postau"
+    ],
+    [
+      "bayerbach",
+      "postau"
+    ],
+    [
+      "postau",
+      "weng"
+    ],
+    [
+      "postau",
+      "woerth"
+    ],
+    [
+      "woerth",
+      "weng"
+    ],
+    [
+      "woerth",
+      "niederaichbach"
+    ],
+    [
+      "woerth",
+      "buch-am-erlbach"
+    ],
+    [
+      "eching",
+      "buch-am-erlbach"
+    ],
+    [
+      "neufahrn",
+      "essenbach"
+    ],
+    [
+      "altfraunhofen",
+      "velden"
+    ],
+    [
+      "baierbach",
+      "neufraunhofen"
+    ]
+  ]
+}
